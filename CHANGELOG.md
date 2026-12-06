@@ -6,18 +6,20 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Nao Publicado]
 
-### Corrigido
+### Adicionado
 
-- `decomp.tim`: a partir da versão 32.15 do DECOMP, o arquivo tem o bloco final `Sim. Final` e a linha `Tempo de Impressao`. O tempo do bloco `Sim. Final` era somado ao tempo de `Convergencia` e o `Tempo de Impressao` não era lido, então a linha `Impressao` da tabela `tempos_etapas` da classe `Decomptim` valia zero e as etapas não somavam o `Tempo Total` (302 s contra 531 s no arquivo da versão 32.15.1). Esses tempos passam a ser lidos nas suas próprias linhas, e um arquivo truncado no meio da execução é lido até onde chega [#105](https://github.com/rjmalves/idecomp/pull/105) (@renanmaciel-84).
+- Propriedade `tempos_iteracoes` da classe `Decomptim`, com uma linha por iteração concluída do processo iterativo e as colunas `iteracao`, `envio_variaveis`, `descida_1a_parte`, `descida_2a_parte`, `retorno` e `total`. A iteração final truncada é descartada, e uma fase ausente em uma iteração concluída vale zero [#105](https://github.com/rjmalves/idecomp/pull/105) (@renanmaciel-84).
+- Propriedades `versao_modelo`, `caso`, `data_hora_inicio`, `numero_processadores`, `plataforma` e `pacote_otimizacao` da classe `Decomptim`, com os dados do cabeçalho do `decomp.tim`. Cada uma retorna `None` quando a linha não existe no arquivo [#105](https://github.com/rjmalves/idecomp/pull/105) (@renanmaciel-84).
+- Registros `VM` e `DF` e métodos `vm` e `df_` da classe `Dadger`, com o enchimento de volume morto das UHEs (Manual do Usuário do DECOMP, versão 32.15.2, seção 3.4.6.10): a taxa de enchimento (`taxa_enchimento`, em m3/s) e a vazão defluente mínima obrigatória durante o enchimento (`vazao_defluente_minima`, em m3/s), por estágio do estudo, com filtro por `codigo_usina` e suporte a `df=True`. O método do registro `DF` tem o sublinhado ao final porque `df` é o argumento que retorna os registros como um `DataFrame`. Como no `MP`, os estágios em branco não entram na lista. Essas linhas eram mantidas apenas como texto. A ordem dos registros, `VM` e depois `DF` de cada UHE, não é verificada.
 
 ### Modificado
 
 - A tabela `tempos_etapas` da classe `Decomptim` passa a ter cinco linhas em todas as versões do DECOMP: `Leitura de Dados`, `Convergencia`, `Simulacao Final`, `Impressao` e `Tempo Total`, e a soma das quatro primeiras é igual ao `Tempo Total`. A linha `Impressao` das versões anteriores à 32.15, que tinha o tempo do bloco final, passa a se chamar `Simulacao Final`, e `Impressao` vale zero nelas. Quem filtra a tabela pela etapa `Impressao` em arquivos dessas versões deve passar a filtrar por `Simulacao Final` [#105](https://github.com/rjmalves/idecomp/pull/105) (@renanmaciel-84).
 
-### Adicionado
+### Corrigido
 
-- Propriedade `tempos_iteracoes` da classe `Decomptim`, com uma linha por iteração concluída do processo iterativo e as colunas `iteracao`, `envio_variaveis`, `descida_1a_parte`, `descida_2a_parte`, `retorno` e `total`. A iteração final truncada é descartada, e uma fase ausente em uma iteração concluída vale zero [#105](https://github.com/rjmalves/idecomp/pull/105) (@renanmaciel-84).
-- Propriedades `versao_modelo`, `caso`, `data_hora_inicio`, `numero_processadores`, `plataforma` e `pacote_otimizacao` da classe `Decomptim`, com os dados do cabeçalho do `decomp.tim`. Cada uma retorna `None` quando a linha não existe no arquivo [#105](https://github.com/rjmalves/idecomp/pull/105) (@renanmaciel-84).
+- `decomp.tim`: a partir da versão 32.15 do DECOMP, o arquivo tem o bloco final `Sim. Final` e a linha `Tempo de Impressao`. O tempo do bloco `Sim. Final` era somado ao tempo de `Convergencia` e o `Tempo de Impressao` não era lido, então a linha `Impressao` da tabela `tempos_etapas` da classe `Decomptim` valia zero e as etapas não somavam o `Tempo Total` (302 s contra 531 s no arquivo da versão 32.15.1). Esses tempos passam a ser lidos nas suas próprias linhas, e um arquivo truncado no meio da execução é lido até onde chega [#105](https://github.com/rjmalves/idecomp/pull/105) (@renanmaciel-84).
+- Com `df=True`, os métodos de acesso da classe `Dadger` a registros com valores por estágio, como `mp` e `ve`, geravam `ValueError` quando um registro tinha mais estágios que o primeiro do arquivo. O `DataFrame` passa a ter uma coluna por estágio do registro com mais estágios, com `NaN` nos estágios que faltam nos demais.
 
 ## [1.19.0] - 2026-11-24
 

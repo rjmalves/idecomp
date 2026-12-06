@@ -47,6 +47,7 @@ from idecomp.decomp.modelos.dadger import (
     CV,
     CX,
     DA,
+    DF,
     DP,
     DT,
     EA,
@@ -98,6 +99,7 @@ from idecomp.decomp.modelos.dadger import (
     VE,
     VI,
     VL,
+    VM,
     VT,
     VU,
 )
@@ -164,6 +166,8 @@ class Dadger(RegisterFile):
         MT,
         FD,
         VE,
+        VM,
+        DF,
         RE,
         LU,
         FU,
@@ -246,7 +250,7 @@ class Dadger(RegisterFile):
             c for c in colunas_com_listas[colunas_com_listas].index
         ]
         for c in nomes_colunas:
-            num_elementos = len(df.at[0, c])
+            num_elementos = max(len(lista) for lista in df[c])
             particoes_coluna = [f"{c}_{i}" for i in range(1, num_elementos + 1)]
             df[particoes_coluna] = df.apply(
                 lambda linha: (
@@ -2300,6 +2304,71 @@ class Dadger(RegisterFile):
         :rtype: :class:`VE` | list[:class:`VE`] | :class:`pandas.DataFrame` | None
         """
         return self.__registros_ou_df(VE, codigo_usina=codigo_usina, df=df)
+
+    @overload
+    def vm(
+        self, codigo_usina: int | None = None, *, df: Literal[True]
+    ) -> pandas.DataFrame: ...
+    @overload
+    def vm(
+        self, codigo_usina: int | None = None, df: Literal[False] = False
+    ) -> VM | list[VM] | None: ...
+    @overload
+    def vm(
+        self, codigo_usina: int | None = None, df: bool = False
+    ) -> VM | list[VM] | pandas.DataFrame | None: ...
+    def vm(
+        self, codigo_usina: int | None = None, df: bool = False
+    ) -> VM | list[VM] | pandas.DataFrame | None:
+        """
+        Obtém um registro que especifica as taxas de enchimento de
+        volume morto por UHE existente no estudo especificado no
+        :class:`Dadger`
+
+        :param codigo_usina: Código da UHE associada
+        :type codigo_usina: int | None
+        :param df: ignorar os filtros e retornar
+            todos os dados de registros como um DataFrame
+        :type df: bool
+
+        :return: Um ou mais registros, se existirem.
+        :rtype: :class:`VM` | list[:class:`VM`] | :class:`pandas.DataFrame` | None
+        """
+        return self.__registros_ou_df(VM, codigo_usina=codigo_usina, df=df)
+
+    @overload
+    def df_(
+        self, codigo_usina: int | None = None, *, df: Literal[True]
+    ) -> pandas.DataFrame: ...
+    @overload
+    def df_(
+        self, codigo_usina: int | None = None, df: Literal[False] = False
+    ) -> DF | list[DF] | None: ...
+    @overload
+    def df_(
+        self, codigo_usina: int | None = None, df: bool = False
+    ) -> DF | list[DF] | pandas.DataFrame | None: ...
+    def df_(
+        self, codigo_usina: int | None = None, df: bool = False
+    ) -> DF | list[DF] | pandas.DataFrame | None:
+        """
+        Obtém um registro que especifica as descargas de fundo durante
+        o enchimento de volume morto por UHE existente no estudo
+        especificado no :class:`Dadger`.
+
+        O nome tem o sublinhado ao final porque ``df`` é o argumento
+        que retorna os registros como um DataFrame.
+
+        :param codigo_usina: Código da UHE associada
+        :type codigo_usina: int | None
+        :param df: ignorar os filtros e retornar
+            todos os dados de registros como um DataFrame
+        :type df: bool
+
+        :return: Um ou mais registros, se existirem.
+        :rtype: :class:`DF` | list[:class:`DF`] | :class:`pandas.DataFrame` | None
+        """
+        return self.__registros_ou_df(DF, codigo_usina=codigo_usina, df=df)
 
     @overload
     def hv(

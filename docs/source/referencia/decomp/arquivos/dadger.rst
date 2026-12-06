@@ -75,6 +75,12 @@ de operação:
 .. autoclass:: VE
    :members:
 
+.. autoclass:: VM
+   :members:
+
+.. autoclass:: DF
+   :members:
+
 .. autoclass:: RE
    :members:
 
