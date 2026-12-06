@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Nao Publicado]
 
+## [1.20.0] - 2026-12-06
+
 ### Adicionado
 
 - Propriedade `tempos_iteracoes` da classe `Decomptim`, com uma linha por iteração concluída do processo iterativo e as colunas `iteracao`, `envio_variaveis`, `descida_1a_parte`, `descida_2a_parte`, `retorno` e `total`. A iteração final truncada é descartada, e uma fase ausente em uma iteração concluída vale zero [#105](https://github.com/rjmalves/idecomp/pull/105) (@renanmaciel-84).
@@ -368,7 +370,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 - Métodos le_arquivo e escreve_arquivo deprecados
 
-[Nao Publicado]: https://github.com/rjmalves/idecomp/compare/v1.19.0...HEAD
+[Nao Publicado]: https://github.com/rjmalves/idecomp/compare/v1.20.0...HEAD
+[1.20.0]: https://github.com/rjmalves/idecomp/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/rjmalves/idecomp/compare/v1.18.3...v1.19.0
 [1.18.3]: https://github.com/rjmalves/idecomp/compare/v1.18.2...v1.18.3
 [1.18.2]: https://github.com/rjmalves/idecomp/compare/v1.18.1...v1.18.2
