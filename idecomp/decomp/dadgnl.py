@@ -1,5 +1,6 @@
 from typing import Any, Literal, TypeVar, overload
 
+import numpy as np
 import pandas as pd  # type: ignore[import-untyped]
 from cfinterface.components.register import Register
 from cfinterface.files.registerfile import RegisterFile
@@ -34,10 +35,14 @@ class Dadgnl(RegisterFile):
             c for c in colunas_com_listas[colunas_com_listas].index
         ]
         for c in nomes_colunas:
-            num_elementos = len(df.at[0, c])
+            num_elementos = max(len(lista) for lista in df[c])
             particoes_coluna = [f"{c}_{i}" for i in range(1, num_elementos + 1)]
             df[particoes_coluna] = df.apply(
-                lambda linha: linha[c], axis=1, result_type="expand"
+                lambda linha: (
+                    linha[c] + [np.nan] * max(0, num_elementos - len(linha[c]))
+                ),
+                axis=1,
+                result_type="expand",
             )
             df.drop(columns=[c], inplace=True)
         return df

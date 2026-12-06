@@ -1,5 +1,6 @@
-from typing import Any
+from typing import IO, Any
 
+from cfinterface.components.field import Field
 from cfinterface.components.floatfield import FloatField
 from cfinterface.components.integerfield import IntegerField
 from cfinterface.components.line import Line
@@ -262,29 +263,80 @@ class NL(Register):
         self.data[2] = lag
 
 
+# Manual do Usuário do DECOMP (versão 32.15.2), seção 3.5.4: cada patamar do
+# registro GL ocupa 15 colunas a partir da coluna 20, e a data de início da
+# semana vem logo após a duração do último patamar.
+_COLUNAS_PATAMAR_GL = 15
+_MAX_PATAMARES_GL = 5
+
+
+def _linha_gl(num_patamares: int) -> Line:
+    campos: list[Field] = [
+        IntegerField(3, 4),
+        IntegerField(2, 9),
+        IntegerField(2, 14),
+    ]
+    for p in range(num_patamares):
+        inicio = 19 + _COLUNAS_PATAMAR_GL * p
+        campos += [FloatField(10, inicio, 2), FloatField(5, inicio + 10, 0)]
+    campos.append(
+        LiteralField(8, 35 + _COLUNAS_PATAMAR_GL * (num_patamares - 1))
+    )
+    return Line(campos)
+
+
+def _num_patamares_gl(linha: str) -> int:
+    # O ano de início termina na coluna 43 com 1 patamar, e 15 colunas
+    # depois a cada patamar a mais.
+    fim = len(linha.rstrip())
+    patamares_a_mais, resto = divmod(fim - 43, _COLUNAS_PATAMAR_GL)
+    num_patamares = patamares_a_mais + 1
+    data = linha[fim - 8 : fim].replace(" ", "")
+    if (
+        resto != 0
+        or not 1 <= num_patamares <= _MAX_PATAMARES_GL
+        or not data.isdigit()
+    ):
+        raise ValueError(
+            "Registro GL sem a data de início logo após a duração do último"
+            f" patamar, com 1 a {_MAX_PATAMARES_GL} patamares: {linha!r}"
+        )
+    return num_patamares
+
+
 class GL(Register):
     """
-    Registro que contém os cadastros de restrições elétricas.
+    Registro com a geração comandada de uma UTE GNL em uma semana, por
+    patamar, com a duração de cada patamar e a data de início da semana.
+
+    O registro tem de 1 a 5 patamares. O número de patamares de cada linha
+    vem da posição da data de início, que é o campo logo após a duração do
+    último patamar. Uma linha sem a data nessa posição gera `ValueError`.
     """
 
     __slots__: list[str] = []
 
     IDENTIFIER = "GL  "
     IDENTIFIER_DIGITS = 4
-    LINE = Line(
-        [
-            IntegerField(3, 4),
-            IntegerField(2, 9),
-            IntegerField(2, 14),
-            FloatField(10, 19, 2),
-            FloatField(5, 29, 0),
-            FloatField(10, 34, 2),
-            FloatField(5, 44, 0),
-            FloatField(10, 49, 2),
-            FloatField(5, 59, 0),
-            LiteralField(8, 65),
-        ]
-    )
+    LINE = _linha_gl(3)
+
+    # Override
+    def read(
+        self, file: IO[Any], storage: str = "", *args: Any, **kwargs: Any
+    ) -> bool:
+        linha = file.readline()
+        self.data = _linha_gl(_num_patamares_gl(linha)).read(linha)
+        return True
+
+    # Override
+    def write(
+        self, file: IO[Any], storage: str = "", *args: Any, **kwargs: Any
+    ) -> bool:
+        if not self.empty:
+            campos: list[Field] = [LiteralField(self.IDENTIFIER_DIGITS, 0)]
+            campos += _linha_gl(len(self.geracao)).fields
+            file.write(Line(campos).write([self.IDENTIFIER] + self.data))
+        return True
 
     @property
     def codigo_usina(self) -> int | None:
@@ -329,17 +381,18 @@ class GL(Register):
         self.data[2] = e
 
     @property
-    def geracao(self) -> list[float]:
+    def geracao(self) -> list[float | None]:
         """
-        Os valores de geração por patamar para o despacho
-        da UTE
+        A geração comandada da UTE em cada patamar, em MWmed. Um campo em
+        branco é None na sua posição.
 
-        :return: As gerações como `list[float]`
+        :return: As gerações, uma por patamar.
+        :rtype: list[float | None]
         """
-        return [v for v in self.data[3:8:2] if v is not None]
+        return self.data[3:-1:2]
 
     @geracao.setter
-    def geracao(self, gers: list[float]) -> None:
+    def geracao(self, gers: list[float | None]) -> None:
         novos = len(gers)
         atuais = len(self.geracao)
         if novos != atuais:
@@ -347,20 +400,22 @@ class GL(Register):
                 "Número de gerações incompatível. De"
                 + f"vem ser fornecidos {atuais}, mas foram {novos}"
             )
-        self.data[3:9:2] = gers
+        self.data[3:-1:2] = gers
 
     @property
-    def duracao(self) -> list[float]:
+    def duracao(self) -> list[float | None]:
         """
-        As durações de cada patamar para o despacho
-        da UTE
+        A duração de cada patamar, em horas. Um campo em branco é None na
+        sua posição: o DECOMP calcula as durações das semanas após o seu
+        horizonte.
 
-        :return: As durações como `list[float]`
+        :return: As durações, uma por patamar.
+        :rtype: list[float | None]
         """
-        return [v for v in self.data[4:9:2] if v is not None]
+        return self.data[4:-1:2]
 
     @duracao.setter
-    def duracao(self, durs: list[float]) -> None:
+    def duracao(self, durs: list[float | None]) -> None:
         novos = len(durs)
         atuais = len(self.duracao)
         if novos != atuais:
@@ -368,18 +423,18 @@ class GL(Register):
                 "Número de durações incompatível. De"
                 + f"vem ser fornecidos {atuais}, mas foram {novos}"
             )
-        self.data[4:9:2] = durs
+        self.data[4:-1:2] = durs
 
     @property
     def data_inicio(self) -> str | None:
         """
-        A data de despacho da UTE
+        A data de início da semana operativa.
 
         :return: A data no formato DDMMYYYY.
         :rtype: Optional[str]
         """
-        return self.data[9]
+        return self.data[-1]
 
     @data_inicio.setter
     def data_inicio(self, d: str) -> None:
-        self.data[9] = d
+        self.data[-1] = d

@@ -4834,3 +4834,119 @@ MockRelGNL = [
     "",
     "",
 ]
+
+
+MockDadosTermicasGNL5Patamares = [
+    "   Relatorio  dos  Dados  de  Usinas  Termicas GNL\n",
+    "   X---X----------X------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X\n",
+    "    Num   Usina    Subsis Estagio GTmin_1 GTmax_1 Custo_1 GTmin_2 GTmax_2 Custo_2 GTmin_3 GTmax_3 Custo_3 GTmin_4 GTmax_4 Custo_4 GTmin_5 GTmax_5 Custo_5\n",
+    "                                  (MWmed) (MWmed) ($/MWh) (MWmed) (MWmed) ($/MWh) (MWmed) (MWmed) ($/MWh) (MWmed) (MWmed) ($/MWh) (MWmed) (MWmed) ($/MWh)\n",
+    "   X---X----------X------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X\n",
+    "     86 SANTA CRUZ    SE     1       0.00  350.00  133.15    0.00  350.00  133.15    0.00  350.00  133.15   11.00   12.00   13.00   21.00   22.00   23.00\n",
+    "                             2       0.00  350.00  133.15    0.00  350.00  133.15    0.00  350.00  133.15   11.00   12.00   13.00   21.00   22.00   23.00\n",
+    "                             3       0.00  350.00  133.15    0.00  350.00  133.15    0.00  350.00  133.15   11.00   12.00   13.00   21.00   22.00   23.00\n",
+    "   X---X----------X------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X-------X\n",
+]
+
+
+_TabelaOperacaoSantaCruz5Patamares = [
+    "              Sinalizacao de Despacho antecipado em k meses    \n",
+    "   X---X-----------X-------X-------X--------X-------X--------X-------X--------X-------X--------X-------X--------X-------X----------X------------X\n",
+    "    Sis    Usina     Lag(k)               pat_1            pat_2            pat_3            pat_4            pat_5        Custo    Inic semana\n",
+    "                     meses  Semana   (MWmed)  Dur(h)  (MWmed)  Dur(h)  (MWmed)  Dur(h)  (MWmed)  Dur(h)  (MWmed)  Dur(h)  (1000 $)  (dd/mm/aaaa)\n",
+    "   X---X-----------X-------X-------X--------X-------X--------X-------X--------X-------X--------X-------X--------X-------X----------X------------X\n",
+    "    SE  SANTA CRUZ     2    Sem 10   350.00  34.57    350.00  39.86    350.00  71.68     111.00   11.11   222.00   22.22    6674.8  29/02/2020\n",
+    "    SE  SANTA CRUZ     2    Sem 11   350.00  34.57    350.00  39.86    350.00  71.68     111.00   11.11   222.00   22.22    6674.8  07/03/2020\n",
+    "    SE  SANTA CRUZ     2    Sem 12   350.00  34.57    350.00  39.86    350.00  71.68     111.00   11.11   222.00   22.22    6674.8  14/03/2020\n",
+    "    SE  SANTA CRUZ     2    Sem 13   350.00  34.57    350.00  39.86    350.00  71.68     111.00   11.11   222.00   22.22    6674.8  21/03/2020\n",
+    "    SE  SANTA CRUZ     2    Sem 14   350.00  34.57    350.00  39.86    350.00  71.68     111.00   11.11   222.00   22.22    6674.8  28/03/2020\n",
+    "    SE  SANTA CRUZ     2    MENSAL   350.00 172.84    350.00 199.28    350.00 358.38     111.00   55.55   222.00   66.66   33373.8\n",
+    "  \n",
+    "* Geracao definida em revisoes anteriores\n",
+]
+
+
+_TabelaOperacaoLuizOrmelo5Patamares = [
+    "              Sinalizacao de Despacho antecipado em k meses    \n",
+    "   X---X-----------X-------X-------X--------X-------X--------X-------X--------X-------X--------X-------X--------X-------X----------X------------X\n",
+    "    Sis    Usina     Lag(k)               pat_1            pat_2            pat_3            pat_4            pat_5        Custo    Inic semana\n",
+    "                     meses  Semana   (MWmed)  Dur(h)  (MWmed)  Dur(h)  (MWmed)  Dur(h)  (MWmed)  Dur(h)  (MWmed)  Dur(h)  (1000 $)  (dd/mm/aaaa)\n",
+    "   X---X-----------X-------X-------X--------X-------X--------X-------X--------X-------X--------X-------X--------X-------X----------X------------X\n",
+    "    SE  LUIZORMELO     2    Sem 10   204.00  34.57    204.00  39.86    204.00  71.68     333.00   33.33   444.00   44.44    5794.3  29/02/2020\n",
+    "    SE  LUIZORMELO     2    Sem 11   204.00  34.57    204.00  39.86    204.00  71.68     333.00   33.33   444.00   44.44    5794.3  07/03/2020\n",
+    "    SE  LUIZORMELO     2    Sem 12   204.00  34.57    204.00  39.86    204.00  71.68     333.00   33.33   444.00   44.44    5794.3  14/03/2020\n",
+    "    SE  LUIZORMELO     2    Sem 13   204.00  34.57    204.00  39.86    204.00  71.68     333.00   33.33   444.00   44.44    5794.3  21/03/2020\n",
+    "    SE  LUIZORMELO     2    Sem 14   204.00  34.57    204.00  39.86    204.00  71.68     333.00   33.33   444.00   44.44    5794.3  28/03/2020\n",
+    "    SE  LUIZORMELO     2    MENSAL   204.00 172.84    204.00 199.28    204.00 358.38     333.00   77.77   444.00   88.88   28971.5\n",
+    "  \n",
+    "* Geracao definida em revisoes anteriores\n",
+]
+
+
+_TabelaOperacaoLuizOrmelo3Patamares = [
+    "              Sinalizacao de Despacho antecipado em k meses    \n",
+    "   X---X-----------X-------X-------X--------X-------X--------X-------X--------X-------X----------X------------X\n",
+    "    Sis    Usina     Lag(k)               pat_1            pat_2            pat_3        Custo    Inic semana\n",
+    "                     meses  Semana   (MWmed)  Dur(h)  (MWmed)  Dur(h)  (MWmed)  Dur(h)  (1000 $)  (dd/mm/aaaa)\n",
+    "   X---X-----------X-------X-------X--------X-------X--------X-------X--------X-------X----------X------------X\n",
+    "    SE  LUIZORMELO     2    Sem 10   204.00  34.57    204.00  39.86    204.00  71.68      5794.3  29/02/2020\n",
+    "    SE  LUIZORMELO     2    Sem 11   204.00  34.57    204.00  39.86    204.00  71.68      5794.3  07/03/2020\n",
+    "    SE  LUIZORMELO     2    Sem 12   204.00  34.57    204.00  39.86    204.00  71.68      5794.3  14/03/2020\n",
+    "    SE  LUIZORMELO     2    Sem 13   204.00  34.57    204.00  39.86    204.00  71.68      5794.3  21/03/2020\n",
+    "    SE  LUIZORMELO     2    Sem 14   204.00  34.57    204.00  39.86    204.00  71.68      5794.3  28/03/2020\n",
+    "    SE  LUIZORMELO     2    MENSAL   204.00 172.84    204.00 199.28    204.00 358.38     28971.5\n",
+    "  \n",
+    "* Geracao definida em revisoes anteriores\n",
+]
+
+
+MockRelatorioOperacao5Patamares = (
+    [
+        "   RELATORIO  DA  OPERACAO  TERMICA E CONTRATOS\n",
+        "\n",
+        "   JANEIRO   / SEMANA 1 - ESTAGIO  1 /  CENARIO   1 - PROB ACUMUL: 1.000000 PROB SUBPROB: 1.000000\n",
+        "\n",
+    ]
+    + _TabelaOperacaoSantaCruz5Patamares
+    + _TabelaOperacaoLuizOrmelo5Patamares
+    + ["\n", "   RELATORIO  DA  OPERACAO  TERMICA E CONTRATOS\n", "\n"]
+)
+
+
+MockRelatorioOperacaoPatamaresDiferentes = (
+    [
+        "   RELATORIO  DA  OPERACAO  TERMICA E CONTRATOS\n",
+        "\n",
+        "   JANEIRO   / SEMANA 1 - ESTAGIO  1 /  CENARIO   1 - PROB ACUMUL: 1.000000 PROB SUBPROB: 1.000000\n",
+        "\n",
+    ]
+    + _TabelaOperacaoSantaCruz5Patamares
+    + _TabelaOperacaoLuizOrmelo3Patamares
+    + ["\n", "   RELATORIO  DA  OPERACAO  TERMICA E CONTRATOS\n", "\n"]
+)
+
+
+MockPossiveisAjustesRelGNL5Patamares = [
+    "   Relatorio dos comandos das usinas GNL com possiveis ajustes devido a registros TG\n",
+    "   X---X-----------X---X------X-----------X----------X----------X----------X----------X----------X\n",
+    "                                             pat 1      pat 2      pat 3      pat 4      pat 5\n",
+    "    Num   Usina     Lag Subsis   Semana    (MWmed)    (MWmed)    (MWmed)    (MWmed)    (MWmed)\n",
+    "   X---X-----------X---X------X-----------X----------X----------X----------X----------X----------X\n",
+    "    86  SANTA CRUZ   2    SE    28/12/2019      350.00     350.00     350.00     444.00     555.00\n",
+    "    86  SANTA CRUZ   2    SE    04/01/2020      350.00     350.00     350.00     444.00     555.00\n",
+    "    86  SANTA CRUZ   2    SE    11/01/2020      350.00     350.00     350.00     444.00     555.00\n",
+    " \n",
+]
+
+
+MockPossiveisAjustesRERelGNL5Patamares = [
+    "   Relatorio dos comandos das usinas GNL com possiveis ajustes devido a Restricoes Eletricas Especiais\n",
+    "   X---X-----------X---X------X---------X----------X----------X----------X----------X----------X\n",
+    "                                             pat 1      pat 2      pat 3      pat 4      pat 5\n",
+    "    Num   Usina     Lag Subsis  Periodo   (MWmed)    (MWmed)    (MWmed)    (MWmed)    (MWmed)\n",
+    "   X---X-----------X---X------X---------X----------X----------X----------X----------X----------X\n",
+    "    86  SANTA CRUZ   2    SE        1       350.00     350.00     350.00     444.00     555.00\n",
+    "    86  SANTA CRUZ   2    SE        2       350.00     350.00     350.00     444.00     555.00\n",
+    "    86  SANTA CRUZ   2    SE        3       350.00     350.00     350.00     444.00     555.00\n",
+    "\n",
+]
