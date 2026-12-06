@@ -714,8 +714,10 @@ def test_registro_vm_dadger():
     r.codigo_usina = 302
     assert r.codigo_usina == 302
     assert r.taxa_enchimento == [80.0] * 6
-    r.taxa_enchimento = [45.0, 45.0]
+    taxas = [45.0, 45.0]
+    r.taxa_enchimento = taxas
     assert r.taxa_enchimento == [45.0, 45.0]
+    assert taxas == [45.0, 45.0]
     assert len(r.data) == 25
 
 

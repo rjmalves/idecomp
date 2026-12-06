@@ -1738,21 +1738,6 @@ class VM(Register):
         ]
     )
 
-    def __atualiza_dados_lista(
-        self,
-        novos_dados: list[Any],
-        indice_inicial: int,
-        espacamento: int,
-    ) -> None:
-        atuais = len(self.data)
-        ultimo_indice = indice_inicial + espacamento * len(novos_dados)
-        diferenca = (ultimo_indice - atuais) // espacamento
-        if diferenca > 0:
-            self.data += [None] * (ultimo_indice - atuais)
-            diferenca -= 1
-        novos_dados += [None] * abs(diferenca)
-        self.data[indice_inicial::espacamento] = novos_dados
-
     @property
     def codigo_usina(self) -> int | None:
         """
@@ -1782,7 +1767,7 @@ class VM(Register):
 
     @taxa_enchimento.setter
     def taxa_enchimento(self, t: list[float]) -> None:
-        self.__atualiza_dados_lista(t, 1, 1)
+        self.data[1:] = [*t, *[None] * (len(self.data) - 1 - len(t))]
 
 
 class DF(Register):
@@ -1828,21 +1813,6 @@ class DF(Register):
         ]
     )
 
-    def __atualiza_dados_lista(
-        self,
-        novos_dados: list[Any],
-        indice_inicial: int,
-        espacamento: int,
-    ) -> None:
-        atuais = len(self.data)
-        ultimo_indice = indice_inicial + espacamento * len(novos_dados)
-        diferenca = (ultimo_indice - atuais) // espacamento
-        if diferenca > 0:
-            self.data += [None] * (ultimo_indice - atuais)
-            diferenca -= 1
-        novos_dados += [None] * abs(diferenca)
-        self.data[indice_inicial::espacamento] = novos_dados
-
     @property
     def codigo_usina(self) -> int | None:
         """
@@ -1872,7 +1842,7 @@ class DF(Register):
 
     @vazao_defluente_minima.setter
     def vazao_defluente_minima(self, v: list[float]) -> None:
-        self.__atualiza_dados_lista(v, 1, 1)
+        self.data[1:] = [*v, *[None] * (len(self.data) - 1 - len(v))]
 
 
 class RE(Register):
