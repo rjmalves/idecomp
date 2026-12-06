@@ -73,15 +73,12 @@ class Relgnl(BlockFile):
         - nome_usina (`str`)
         - nome_submercado (`str`)
         - estagio (`int`)
-        - geracao_minima_patamar_1 (`float`)
-        - geracao_maxima_patamar_1 (`float`)
-        - custo_patamar_1 (`float`)
-        - geracao_minima_patamar_2 (`float`)
-        - geracao_maxima_patamar_2 (`float`)
-        - custo_patamar_2 (`float`)
-        - geracao_minima_patamar_3 (`float`)
-        - geracao_maxima_patamar_3 (`float`)
-        - custo_patamar_3 (`float`)
+        - geracao_minima_patamar_N (`float`)
+        - geracao_maxima_patamar_N (`float`)
+        - custo_patamar_N (`float`)
+
+        As três colunas de patamar se repetem para cada patamar N do caso,
+        de 1 até o número de patamares.
 
         :return: O DataFrame com os valores
         :rtype: pd.DataFrame | None
@@ -102,9 +99,10 @@ class Relgnl(BlockFile):
         - lag (`int`)
         - nome_submercado (`str`)
         - semana (`int`)
-        - patamar_1 (`float`)
-        - patamar_2 (`float`)
-        - patamar_3 (`float`)
+        - patamar_N (`float`)
+
+        Uma coluna para cada patamar N do caso, de 1 até o número de
+        patamares.
 
         :return: O DataFrame com os valores
         :rtype: pd.DataFrame | None
@@ -125,9 +123,10 @@ class Relgnl(BlockFile):
         - lag (`int`)
         - nome_submercado (`str`)
         - semana (`int`)
-        - patamar_1 (`float`)
-        - patamar_2 (`float`)
-        - patamar_3 (`float`)
+        - patamar_N (`float`)
+
+        Uma coluna para cada patamar N do caso, de 1 até o número de
+        patamares.
 
         :return: O DataFrame com os valores
         :rtype: pd.DataFrame | None
@@ -151,13 +150,14 @@ class Relgnl(BlockFile):
         - lag (`int`)
         - semana (`int`)
         - data_inicio_semana (`str`)
-        - geracao_patamar_1 (`float`)
-        - duracao_patamar_1 (`float`)
-        - geracao_patamar_2 (`float`)
-        - duracao_patamar_2 (`float`)
-        - geracao_patamar_3 (`float`)
-        - duracao_patamar_3 (`float`)
+        - geracao_patamar_N (`float`)
+        - duracao_patamar_N (`float`)
         - custo (`float`)
+
+        As colunas de geração e duração se repetem para cada patamar N do
+        caso. Se as tabelas do relatório têm números de patamares
+        diferentes, as colunas vão até o maior deles, com NaN nos patamares
+        que faltam.
 
         :return: O DataFrame com os valores
         :rtype: pd.DataFrame | None

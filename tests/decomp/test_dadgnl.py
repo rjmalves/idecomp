@@ -1,3 +1,5 @@
+import pytest
+
 from idecomp.decomp.modelos.dadgnl import TG, GL, GS, NL
 
 from idecomp.decomp.dadgnl import Dadgnl
@@ -16,6 +18,7 @@ from tests.mocks.arquivos.dadgnl import (
     MockGS,
     MockNL,
     MockDadGNL,
+    MockDadGNL5Patamares,
 )
 
 
@@ -234,3 +237,134 @@ def test_registros_modelados_dadgnl():
         if issubclass(c, Register) and c.__module__ == modelos_dadgnl.__name__
     ]
     assert [r for r in registros if r not in Dadgnl.REGISTERS] == []
+
+
+GERACOES_GL = [350.0, 340.0, 330.0, 320.0, 310.0]
+DURACOES_GL = [60.0, 33.0, 75.0, 20.0, 12.0]
+
+
+def _linha_gl(num_patamares: int, estagio: int = 2) -> str:
+    # Linha GL como a idecomp escreve: cada patamar ocupa 15 colunas a
+    # partir da coluna 20, e a data de início vem logo após o último.
+    patamares = "".join(
+        f"{g:10.2f}{d:5.0f}"
+        for g, d in zip(
+            GERACOES_GL[:num_patamares], DURACOES_GL[:num_patamares]
+        )
+    )
+    return f"GL   86   1   {estagio:2d}   {patamares} 05062021\n"
+
+
+def _le_gl(linha: str) -> GL:
+    m: MagicMock = mock_open(read_data=linha)
+    r = GL()
+    with patch("builtins.open", m):
+        with open("", "") as fp:
+            r.read(fp)
+    return r
+
+
+def _escreve_gl(r: GL) -> str:
+    m: MagicMock = mock_open(read_data="")
+    with patch("builtins.open", m):
+        with open("", "w") as fp:
+            r.write(fp)
+        return "".join(c.args[0] for c in m().write.call_args_list)
+
+
+def _le_dadgnl(linhas: list[str]) -> Dadgnl:
+    m: MagicMock = mock_open(read_data="".join(linhas))
+    with patch("builtins.open", m):
+        return Dadgnl.read("./tests/mocks/arquivos/dadgnl.py")
+
+
+@pytest.mark.parametrize("num_patamares", [1, 2, 3, 4, 5])
+def test_registro_gl_dadgnl_data_inicio_apos_ultimo_patamar(
+    num_patamares: int,
+) -> None:
+    linha = _linha_gl(num_patamares)
+    r = _le_gl(linha)
+    assert r.geracao == GERACOES_GL[:num_patamares]
+    assert r.duracao == DURACOES_GL[:num_patamares]
+    assert r.data_inicio == "05062021"
+    assert _escreve_gl(r) == linha
+
+
+def test_registro_gl_dadgnl_campo_em_branco_mantem_posicao() -> None:
+    # Obs. 5 do registro GL no manual: as durações das semanas após o
+    # horizonte são calculadas pelo DECOMP e podem ficar em branco.
+    linha = _linha_gl(5)
+    for inicio, tamanho in [(34, 10), (59, 5), (89, 5)]:
+        linha = linha[:inicio] + " " * tamanho + linha[inicio + tamanho :]
+    r = _le_gl(linha)
+    assert r.geracao == [350.0, None, 330.0, 320.0, 310.0]
+    assert r.duracao == [60.0, 33.0, None, 20.0, None]
+    assert r.data_inicio == "05062021"
+    assert _escreve_gl(r) == linha
+
+
+@pytest.mark.parametrize(
+    "linha",
+    [
+        _linha_gl(3).replace(" 05062021", ""),
+        _linha_gl(3).replace(" 05062021", "  05062021"),
+        _linha_gl(3).replace(" 05062021", "     320."),
+        _linha_gl(5).replace(" 05062021", f"{300.0:10.2f}{10.0:5.0f} 05062021"),
+    ],
+    ids=[
+        "sem data",
+        "data deslocada",
+        "numero no lugar da data",
+        "6 patamares",
+    ],
+)
+def test_registro_gl_dadgnl_sem_data_inicio_apos_ultimo_patamar(
+    linha: str,
+) -> None:
+    with pytest.raises(ValueError, match="Registro GL sem a data de início"):
+        _le_gl(linha)
+
+
+def test_gl_dadgnl_cinco_patamares() -> None:
+    d = _le_dadgnl(MockDadGNL5Patamares)
+    r = d.gl(224, 3, estagio=2)
+    assert isinstance(r, GL)
+    assert r.geracao == [0.0, 0.0, 500.0, 500.0, 500.0]
+    assert r.duracao == [12.0, 15.0, 30.0, 40.0, 71.0]
+    assert r.data_inicio == "06062026"
+    df = d.gl(df=True)
+    assert [c for c in df.columns if c.startswith("geracao")] == [
+        f"geracao_{p}" for p in range(1, 6)
+    ]
+    assert df["duracao_5"].tolist() == [71.0] * 4
+    assert df["data_inicio"].tolist() == [
+        "30052026",
+        "06062026",
+        "30052026",
+        "06062026",
+    ]
+
+
+def test_gl_dadgnl_patamares_diferentes_como_dataframe() -> None:
+    d = _le_dadgnl([_linha_gl(3, estagio=1), _linha_gl(5, estagio=2)])
+    df = d.gl(df=True)
+    assert df["geracao_3"].tolist() == [330.0, 330.0]
+    assert df["geracao_5"].isna().tolist() == [True, False]
+    assert df["duracao_5"].tolist()[1] == 12.0
+
+
+def test_leitura_escrita_dadgnl_cinco_patamares() -> None:
+    d1 = _le_dadgnl(MockDadGNL5Patamares)
+    m_escrita: MagicMock = mock_open(read_data="")
+    with patch("builtins.open", m_escrita):
+        d1.write("./tests/mocks/arquivos/dadgnl.py")
+        escrito = "".join(c.args[0] for c in m_escrita().write.call_args_list)
+    linhas_gl = [
+        linha for linha in MockDadGNL5Patamares if linha.startswith("GL")
+    ]
+    assert [
+        linha
+        for linha in escrito.splitlines(keepends=True)
+        if linha.startswith("GL")
+    ] == linhas_gl
+    assert _le_dadgnl([escrito]) == d1

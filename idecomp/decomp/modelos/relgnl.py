@@ -15,38 +15,52 @@ from cfinterface.components.literalfield import LiteralField
 from idecomp.config import MAX_ESTAGIOS, MAX_UTES
 
 
+def _colunas_separador(separador: str) -> list[tuple[int, int]]:
+    # As colunas de uma tabela do relgnl são delimitadas pelos X da linha
+    # separadora (X---X---X). Cada coluna começa no X à sua esquerda, que é
+    # branco nas linhas de dados, exceto quando um valor ocupa uma coluna a
+    # mais, como as durações de 100 h ou mais nas linhas MENSAL e Mes.
+    marcas = [i for i, c in enumerate(separador) if c == "X"]
+    return [(fim - inicio, inicio) for inicio, fim in zip(marcas, marcas[1:])]
+
+
+def _linha_operacao(separador: str, cabecalho: str) -> Line:
+    # Após as colunas de geração e duração de cada patamar vêm o custo e, em
+    # algumas tabelas, a data de início da semana.
+    colunas = _colunas_separador(separador)
+    num_patamares = cabecalho.count("pat_")
+    finais = len(colunas) - 4 - 2 * num_patamares
+    if num_patamares < 1 or finais not in (1, 2):
+        raise ValueError(
+            f"Tabela do relgnl com {len(colunas)} colunas na linha separadora"
+            f" e {num_patamares} patamares no cabeçalho: {separador.rstrip()!r}"
+        )
+    if finais == 1:
+        # Sem a coluna da data, ela é lida após o fim da linha, em branco.
+        tamanho, inicio = colunas[-1]
+        colunas.append((tamanho, inicio + tamanho))
+    return Line(
+        [
+            LiteralField(*colunas[0]),
+            LiteralField(*colunas[1]),
+            IntegerField(*colunas[2]),
+            LiteralField(*colunas[3]),
+        ]
+        + [FloatField(*c, 2) for c in colunas[4:-1]]
+        + [LiteralField(*colunas[-1])]
+    )
+
+
 class BlocoDadosUsinasRelgnl(Block):
     """
     Bloco com as informações de eco dos dados gerais
     utilizados na execução do caso.
     """
 
-    __slots__ = ["__line"]
+    __slots__: list[str] = []
 
     BEGIN_PATTERN = "Relatorio  dos  Dados  de  Usinas  Termicas GNL"
     END_PATTERN = ""
-
-    def __init__(
-        self, previous: Any = None, next: Any = None, data: Any = None
-    ) -> None:
-        super().__init__(previous, next, data)
-        self.__line = Line(
-            [
-                IntegerField(3, 4),
-                LiteralField(10, 8),
-                LiteralField(6, 19),
-                IntegerField(7, 26),
-                FloatField(7, 34, 2),
-                FloatField(7, 42, 2),
-                FloatField(7, 50, 2),
-                FloatField(7, 58, 2),
-                FloatField(7, 66, 2),
-                FloatField(7, 74, 2),
-                FloatField(7, 82, 2),
-                FloatField(7, 90, 2),
-                FloatField(7, 98, 2),
-            ]
-        )
 
     def __eq__(self, o: object) -> bool:
         if not isinstance(o, BlocoDadosUsinasRelgnl):
@@ -65,17 +79,6 @@ class BlocoDadosUsinasRelgnl(Block):
     # Override
     def read(self, file: IO[Any], *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
         def converte_tabela_em_df() -> pd.DataFrame:
-            cols = [
-                "geracao_minima_patamar_1",
-                "geracao_maxima_patamar_1",
-                "custo_patamar_1",
-                "geracao_minima_patamar_2",
-                "geracao_maxima_patamar_2",
-                "custo_patamar_2",
-                "geracao_minima_patamar_3",
-                "geracao_maxima_patamar_3",
-                "custo_patamar_3",
-            ]
             df = pd.DataFrame(tabela, columns=cols)
             df["codigo_usina"] = numeros
             df["nome_usina"] = usinas
@@ -87,8 +90,32 @@ class BlocoDadosUsinasRelgnl(Block):
             ]
             return df
 
-        # Salta as linhas de cabeçalho
-        for _ in range(5):
+        file.readline()
+        separador = file.readline()
+        colunas = _colunas_separador(separador)
+        num_patamares, resto = divmod(len(colunas) - 4, 3)
+        if resto != 0 or num_patamares < 1:
+            raise ValueError(
+                f"Tabela do relgnl com {len(colunas)} colunas na linha"
+                " separadora, que não são 4 colunas fixas e 3 por patamar:"
+                f" {separador.rstrip()!r}"
+            )
+        linha_usina = Line(
+            [
+                IntegerField(*colunas[0]),
+                LiteralField(*colunas[1]),
+                LiteralField(*colunas[2]),
+                IntegerField(*colunas[3]),
+            ]
+            + [FloatField(*c, 2) for c in colunas[4:]]
+        )
+        cols = [
+            f"{nome}_patamar_{p}"
+            for p in range(1, num_patamares + 1)
+            for nome in ("geracao_minima", "geracao_maxima", "custo")
+        ]
+        # Salta o cabeçalho e a linha separadora que o fecha
+        for _ in range(3):
             file.readline()
 
         numeros: list[int] = []
@@ -96,7 +123,7 @@ class BlocoDadosUsinasRelgnl(Block):
         subsistemas: list[str] = []
         estagios: list[int] = []
 
-        tabela = np.zeros((MAX_ESTAGIOS * MAX_UTES, 9))
+        tabela = np.zeros((MAX_ESTAGIOS * MAX_UTES, len(cols)))
 
         i = 0
         num_atual = 0
@@ -110,7 +137,7 @@ class BlocoDadosUsinasRelgnl(Block):
                 self.data = converte_tabela_em_df()
                 break
             # Senão, lê mais uma linha
-            dados = self.__line.read(linha)
+            dados = linha_usina.read(linha)
             # Verifica se começa uma nova UTE na linha
             if len(linha[4:7].strip()) > 0:
                 num_atual = dados[0]
@@ -153,7 +180,7 @@ class BlocoComandosUsinasAjustesTGRelgnl(Block):
     # Override
     def read(self, file: IO[Any], *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
         def converte_tabela_em_df() -> pd.DataFrame:
-            colunas = ["patamar_1", "patamar_2", "patamar_3"]
+            colunas = [f"patamar_{p}" for p in range(1, num_patamares + 1)]
             df = pd.DataFrame(tabela, columns=colunas)
             df["codigo_usina"] = numeros
             df["nome_usina"] = usinas
@@ -174,7 +201,7 @@ class BlocoComandosUsinasAjustesTGRelgnl(Block):
 
         file.readline()
         file.readline()
-        num_estagios = len(
+        num_patamares = len(
             [e for e in file.readline().strip().split(" ") if len(e) > 2]
         )
         file.readline()
@@ -187,7 +214,7 @@ class BlocoComandosUsinasAjustesTGRelgnl(Block):
             LiteralField(11, 31),
         ]
         campos_cmos: list[Field] = [
-            FloatField(11, 43 + i * 11, 2) for i in range(num_estagios)
+            FloatField(11, 43 + i * 11, 2) for i in range(num_patamares)
         ]
         self.__linha = Line(campo_usi + campos_cmos)
         numeros: list[int] = []
@@ -195,7 +222,7 @@ class BlocoComandosUsinasAjustesTGRelgnl(Block):
         lags: list[int] = []
         subsistemas: list[str] = []
         semanas: list[str] = []
-        tabela = np.zeros((MAX_UTES * MAX_ESTAGIOS, num_estagios))
+        tabela = np.zeros((MAX_UTES * MAX_ESTAGIOS, num_patamares))
         i = 0
         while True:
             linha: str = file.readline()
@@ -241,7 +268,7 @@ class BlocoComandosUsinasAjustesRERelgnl(Block):
     # Override
     def read(self, file: IO[Any], *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
         def converte_tabela_em_df() -> pd.DataFrame:
-            colunas = ["patamar_1", "patamar_2", "patamar_3"]
+            colunas = [f"patamar_{p}" for p in range(1, num_patamares + 1)]
             df = pd.DataFrame(tabela, columns=colunas)
             df["codigo_usina"] = numeros
             df["nome_usina"] = usinas
@@ -263,7 +290,7 @@ class BlocoComandosUsinasAjustesRERelgnl(Block):
         # Salta duas linhas
         file.readline()
         file.readline()
-        num_estagios = len(
+        num_patamares = len(
             [e for e in file.readline().strip().split(" ") if len(e) > 2]
         )
         file.readline()
@@ -276,7 +303,7 @@ class BlocoComandosUsinasAjustesRERelgnl(Block):
             IntegerField(9, 31),
         ]
         campos_cmos: list[Field] = [
-            FloatField(11, 41 + i * 11, 2) for i in range(num_estagios)
+            FloatField(11, 41 + i * 11, 2) for i in range(num_patamares)
         ]
         self.__linha = Line(campo_usi + campos_cmos)
         numeros: list[int] = []
@@ -284,7 +311,7 @@ class BlocoComandosUsinasAjustesRERelgnl(Block):
         lags: list[int] = []
         subsistemas: list[str] = []
         semanas: list[str] = []
-        tabela = np.zeros((MAX_UTES * MAX_ESTAGIOS, num_estagios))
+        tabela = np.zeros((MAX_UTES * MAX_ESTAGIOS, num_patamares))
         i = 0
         while True:
             linha: str = file.readline()
@@ -308,7 +335,7 @@ class BlocoRelatorioOperacaoRelgnl(Block):
     utilizados na execução do caso.
     """
 
-    __slots__ = ["__linha_cenario", "__linha_operacao"]
+    __slots__ = ["__linha_cenario"]
 
     BEGIN_PATTERN = "RELATORIO  DA  OPERACAO  TERMICA E CONTRATOS"
     END_PATTERN = "RELATORIO  DA  OPERACAO  TERMICA E CONTRATOS"
@@ -319,22 +346,6 @@ class BlocoRelatorioOperacaoRelgnl(Block):
         super().__init__(previous, next, data)
         self.__linha_cenario = Line(
             [IntegerField(2, 34), IntegerField(4, 47), FloatField(8, 67, 6)]
-        )
-        self.__linha_operacao = Line(
-            [
-                LiteralField(3, 4),
-                LiteralField(11, 8),
-                IntegerField(7, 20),
-                LiteralField(7, 28),
-                FloatField(8, 36, 2),
-                FloatField(7, 45, 2),
-                FloatField(8, 53, 2),
-                FloatField(7, 62, 2),
-                FloatField(8, 70, 2),
-                FloatField(7, 79, 2),
-                FloatField(10, 87, 2),
-                LiteralField(12, 98),
-            ]
         )
 
     def __eq__(self, o: object) -> bool:
@@ -354,17 +365,20 @@ class BlocoRelatorioOperacaoRelgnl(Block):
     # Override
     def read(self, file: IO[Any], *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
         def converte_tabela_para_df() -> pd.DataFrame:
-            df = pd.DataFrame(tabela)
+            # Sem tabelas no relatório, as colunas são as de 3 patamares.
+            num_patamares = max((len(p) // 2 for p in patamares), default=3)
             cols = [
-                "geracao_patamar_1",
-                "duracao_patamar_1",
-                "geracao_patamar_2",
-                "duracao_patamar_2",
-                "geracao_patamar_3",
-                "duracao_patamar_3",
-                "custo",
+                f"{nome}_patamar_{p}"
+                for p in range(1, num_patamares + 1)
+                for nome in ("geracao", "duracao")
             ]
-            df.columns = cols
+            df = pd.DataFrame(
+                [p + [None] * (2 * num_patamares - len(p)) for p in patamares],
+                columns=cols,
+                dtype=np.float64,
+            )
+            df["custo"] = np.array(custos, dtype=np.float64)
+            cols.append("custo")
             df["estagio"] = periodo
             df["cenario"] = cenario
             df["probabilidade"] = probabilidade
@@ -396,6 +410,8 @@ class BlocoRelatorioOperacaoRelgnl(Block):
         lags: list[int] = []
         estagios: list[str] = []
         inicio_semanas: list[str] = []
+        patamares: list[list[float | None]] = []
+        custos: list[float | None] = []
 
         # Salta duas linhas e extrai o estágio / cenário
         file.readline()
@@ -405,33 +421,33 @@ class BlocoRelatorioOperacaoRelgnl(Block):
         cenario: int = dados[1]
         probabilidade: float = dados[2]
 
-        tabela = np.zeros((MAX_ESTAGIOS * MAX_UTES, 7))
-        i = 0
-        achou_tabela = False
+        # A linha das tabelas de cada usina, que vem da sua linha separadora
+        linha_operacao: Line | None = None
         while True:
             ultima_linha = file.tell()
             linha = file.readline()
             # Verifica se acabou
             if self.ends(linha) or len(linha) == 0:
                 file.seek(ultima_linha)
-                tabela = tabela[:i, :]
                 self.data = converte_tabela_para_df()
                 break
             # Senão, procura a linha que identifica o subsistema
             if str_tabela in linha:
-                achou_tabela = True
-                # Salta 4 linhas
-                for _ in range(4):
+                separador = file.readline()
+                linha_operacao = _linha_operacao(separador, file.readline())
+                # Salta a linha das unidades e a separadora que fecha o
+                # cabeçalho
+                for _ in range(2):
                     file.readline()
             elif len(linha) < 5:
-                achou_tabela = False
+                linha_operacao = None
             # Se está lendo um subsistema e achou a linha de valores médios
-            elif achou_tabela:
-                dados = self.__linha_operacao.read(linha)
+            elif linha_operacao is not None:
+                dados = linha_operacao.read(linha)
                 subsistemas.append(dados[0])
                 usinas.append(dados[1])
                 lags.append(dados[2])
                 estagios.append(dados[3])
-                tabela[i, :] = dados[4:11]
-                inicio_semanas.append(dados[11])
-                i += 1
+                patamares.append(dados[4:-2])
+                custos.append(dados[-2])
+                inicio_semanas.append(dados[-1])
