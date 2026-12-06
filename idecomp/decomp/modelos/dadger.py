@@ -11,6 +11,15 @@ from idecomp.decomp.modelos.campos.fortranintegerfield import (
 )
 
 
+def _ate_ultimo_valor(valores: list[float | None]) -> list[float | None]:
+    # Mantém a posição de cada valor na lista, com None nos campos em branco
+    # antes do último valor, e descarta os campos em branco ao final.
+    fim = max(
+        (i + 1 for i, v in enumerate(valores) if v is not None), default=0
+    )
+    return valores[:fim]
+
+
 class TE(Register):
     """
     Registro que contém a usina modificada.
@@ -351,45 +360,54 @@ class CT(Register):
         self.data[3] = estagio
 
     @property
-    def inflexibilidade(self) -> list[float] | None:
+    def inflexibilidade(self) -> list[float | None] | None:
         """
         A inflexibilidade da UTE por patamar.
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: A inflexibilidade.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[4::3] if v is not None]
+        return _ate_ultimo_valor(self.data[4::3])
 
     @inflexibilidade.setter
-    def inflexibilidade(self, inflex: list[float]) -> None:
+    def inflexibilidade(self, inflex: list[float | None]) -> None:
         self.__atualiza_dados_lista(inflex, 4, 3)
 
     @property
-    def disponibilidade(self) -> list[float] | None:
+    def disponibilidade(self) -> list[float | None] | None:
         """
         A disponibilidade da UTE por patamar.
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: A disponibilidade.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[5::3] if v is not None]
+        return _ate_ultimo_valor(self.data[5::3])
 
     @disponibilidade.setter
-    def disponibilidade(self, disp: list[float]) -> None:
+    def disponibilidade(self, disp: list[float | None]) -> None:
         self.__atualiza_dados_lista(disp, 5, 3)
 
     @property
-    def cvu(self) -> list[float] | None:
+    def cvu(self) -> list[float | None] | None:
         """
         O CVU da UTE por patamar.
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: O CVU.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[6::3] if v is not None]
+        return _ate_ultimo_valor(self.data[6::3])
 
     @cvu.setter
-    def cvu(self, cvu: list[float]) -> None:
+    def cvu(self, cvu: list[float | None]) -> None:
         self.__atualiza_dados_lista(cvu, 6, 3)
 
 
@@ -615,31 +633,37 @@ class DP(Register):
         self.data[2] = n
 
     @property
-    def carga(self) -> list[float] | None:
+    def carga(self) -> list[float | None] | None:
         """
         A carga em Mwmed pata cada patamar de carga
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: A carga.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[3::2] if v is not None]
+        return _ate_ultimo_valor(self.data[3::2])
 
     @carga.setter
-    def carga(self, c: list[float]) -> None:
+    def carga(self, c: list[float | None]) -> None:
         self.__atualiza_dados_lista(c, 3, 2)
 
     @property
-    def duracao(self) -> list[float] | None:
+    def duracao(self) -> list[float | None] | None:
         """
         A duração de cada patamar de carga em horas
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: A duração em horas.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[4::2] if v is not None]
+        return _ate_ultimo_valor(self.data[4::2])
 
     @duracao.setter
-    def duracao(self, d: list[float]) -> None:
+    def duracao(self, d: list[float | None]) -> None:
         self.__atualiza_dados_lista(d, 4, 2)
 
 
@@ -725,17 +749,20 @@ class PQ(Register):
         self.data[2] = e
 
     @property
-    def geracao(self) -> list[float] | None:
+    def geracao(self) -> list[float | None] | None:
         """
         A geração em Mwmed para cada patamar de carga.
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: A geração.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[3:8] if v is not None]
+        return _ate_ultimo_valor(self.data[3:8])
 
     @geracao.setter
-    def geracao(self, c: list[float]) -> None:
+    def geracao(self, c: list[float | None]) -> None:
         self.__atualiza_dados_lista(c, 3, 1)
 
 
@@ -840,31 +867,37 @@ class CD(Register):
         self.data[3] = e
 
     @property
-    def limite_superior(self) -> list[float] | None:
+    def limite_superior(self) -> list[float | None] | None:
         """
         O limite superior para consideração dos custos.
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: Os limites.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[4::2] if v is not None]
+        return _ate_ultimo_valor(self.data[4::2])
 
     @limite_superior.setter
-    def limite_superior(self, lim: list[float]) -> None:
+    def limite_superior(self, lim: list[float | None]) -> None:
         self.__atualiza_dados_lista(lim, 4, 2)
 
     @property
-    def custo(self) -> list[float] | None:
+    def custo(self) -> list[float | None] | None:
         """
         O custo de déficit.
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: O custo.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[5::2] if v is not None]
+        return _ate_ultimo_valor(self.data[5::2])
 
     @custo.setter
-    def custo(self, cus: list[float]) -> None:
+    def custo(self, cus: list[float | None]) -> None:
         self.__atualiza_dados_lista(cus, 5, 2)
 
 
@@ -1397,19 +1430,22 @@ class MP(Register):
         self.data[1] = c
 
     @property
-    def manutencao(self) -> list[float] | None:
+    def manutencao(self) -> list[float | None] | None:
         """
         Os fatores de manutenção programada por estágio do
         estudo. A posição na lista indica a qual estágio
         ele está associada [e1, e2, e3, ...].
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: As manutenções.
-        :type: list[float] | None
+        :type: list[float | None] | None
         """
-        return [v for v in self.data[2::] if v is not None]
+        return _ate_ultimo_valor(self.data[2::])
 
     @manutencao.setter
-    def manutencao(self, m: list[float]) -> None:
+    def manutencao(self, m: list[float | None]) -> None:
         self.__atualiza_dados_lista(m, 2, 1)
 
 
@@ -1496,19 +1532,22 @@ class MT(Register):
         self.data[1] = c
 
     @property
-    def manutencao(self) -> list[float] | None:
+    def manutencao(self) -> list[float | None] | None:
         """
         Os fatores de manutenção programada por estágio do
         estudo. A posição na lista indica a qual estágio
         ele está associada [e1, e2, e3, ...].
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: As manutenções.
-        :type: list[float] | None
+        :type: list[float | None] | None
         """
-        return [v for v in self.data[2::] if v is not None]
+        return _ate_ultimo_valor(self.data[2::])
 
     @manutencao.setter
-    def manutencao(self, m: list[float]) -> None:
+    def manutencao(self, m: list[float | None]) -> None:
         self.__atualiza_dados_lista(m, 2, 1)
 
 
@@ -1595,19 +1634,22 @@ class FD(Register):
         self.data[1] = c
 
     @property
-    def fator(self) -> list[float] | None:
+    def fator(self) -> list[float | None] | None:
         """
         Os fatores de disponibilidade por estágio do
         estudo. A posição na lista indica a qual estágio
         ele está associada [e1, e2, e3, ...].
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: Os fatores.
-        :type: list[float] | None
+        :type: list[float | None] | None
         """
-        return [v for v in self.data[2::] if v is not None]
+        return _ate_ultimo_valor(self.data[2::])
 
     @fator.setter
-    def fator(self, m: list[float]) -> None:
+    def fator(self, m: list[float | None]) -> None:
         self.__atualiza_dados_lista(m, 2, 1)
 
 
@@ -1681,17 +1723,20 @@ class VE(Register):
         self.data[0] = c
 
     @property
-    def volume(self) -> list[float] | None:
+    def volume(self) -> list[float | None] | None:
         """
         O volume de espera por estagio.
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: O volume.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[1:] if v is not None]
+        return _ate_ultimo_valor(self.data[1:])
 
     @volume.setter
-    def volume(self, cus: list[float]) -> None:
+    def volume(self, cus: list[float | None]) -> None:
         self.__atualiza_dados_lista(cus, 1, 1)
 
 
@@ -1753,20 +1798,23 @@ class VM(Register):
         self.data[0] = c
 
     @property
-    def taxa_enchimento(self) -> list[float] | None:
+    def taxa_enchimento(self) -> list[float | None] | None:
         """
         As taxas de enchimento de volume morto, em m3/s, por estágio do
         estudo até a entrada em operação da UHE ou até o estágio final.
         A posição na lista indica a qual estágio a taxa está associada
         [e1, e2, e3, ...].
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: As taxas.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[1:] if v is not None]
+        return _ate_ultimo_valor(self.data[1:])
 
     @taxa_enchimento.setter
-    def taxa_enchimento(self, t: list[float]) -> None:
+    def taxa_enchimento(self, t: list[float | None]) -> None:
         self.data[1:] = [*t, *[None] * (len(self.data) - 1 - len(t))]
 
 
@@ -1828,20 +1876,23 @@ class DF(Register):
         self.data[0] = c
 
     @property
-    def vazao_defluente_minima(self) -> list[float] | None:
+    def vazao_defluente_minima(self) -> list[float | None] | None:
         """
         As vazões defluentes mínimas obrigatórias, em m3/s, por estágio
         do estudo durante o enchimento de volume morto. A posição na
         lista indica a qual estágio a vazão está associada
         [e1, e2, e3, ...].
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: As vazões.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[1:] if v is not None]
+        return _ate_ultimo_valor(self.data[1:])
 
     @vazao_defluente_minima.setter
-    def vazao_defluente_minima(self, v: list[float]) -> None:
+    def vazao_defluente_minima(self, v: list[float | None]) -> None:
         self.data[1:] = [*v, *[None] * (len(self.data) - 1 - len(v))]
 
 
@@ -2422,19 +2473,22 @@ class VI(Register):
         self.data[1] = d
 
     @property
-    def vazao(self) -> list[float] | None:
+    def vazao(self) -> list[float | None] | None:
         """
         As vazões defluentes das semanas passadas para a usina
         do código informado. A posição da vazão na lista indica
         a qual semana passada se refere [s-1, s-2, s-3, ...].
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: As vazões
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[2::] if v is not None]
+        return _ate_ultimo_valor(self.data[2::])
 
     @vazao.setter
-    def vazao(self, v: list[float]) -> None:
+    def vazao(self, v: list[float | None]) -> None:
         self.__atualiza_dados_lista(v, 2, 1)
 
 
@@ -2897,17 +2951,20 @@ class EA(Register):
         self.data[0] = c
 
     @property
-    def ena(self) -> list[float] | None:
+    def ena(self) -> list[float | None] | None:
         """
         A ENA passada para o REE.
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: O ena.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[1::] if v is not None]
+        return _ate_ultimo_valor(self.data[1::])
 
     @ena.setter
-    def ena(self, c: list[float]) -> None:
+    def ena(self, c: list[float | None]) -> None:
         self.__atualiza_dados_lista(c, 1, 1)
         self.data[1:] = c
 
@@ -2977,17 +3034,20 @@ class ES(Register):
         self.data[1] = c
 
     @property
-    def ena(self) -> list[float] | None:
+    def ena(self) -> list[float | None] | None:
         """
         A ENA passada para o REE.
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: O ena.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[2::] if v is not None]
+        return _ate_ultimo_valor(self.data[2::])
 
     @ena.setter
-    def ena(self, c: list[float]) -> None:
+    def ena(self, c: list[float | None]) -> None:
         self.__atualiza_dados_lista(c, 1, 1)
         self.data[2:] = c
 
@@ -3042,17 +3102,20 @@ class QI(Register):
         self.data[0] = c
 
     @property
-    def vazao(self) -> list[float] | None:
+    def vazao(self) -> list[float | None] | None:
         """
         As vazões incrementais para cálculo da ENA.
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: As incrementais para cálculo da ENA.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[1::] if v is not None]
+        return _ate_ultimo_valor(self.data[1::])
 
     @vazao.setter
-    def vazao(self, c: list[float]) -> None:
+    def vazao(self, c: list[float | None]) -> None:
         self.__atualiza_dados_lista(c, 1, 1)
         self.data[1:] = c
 
@@ -3154,19 +3217,22 @@ class TI(Register):
         self.data[0] = c
 
     @property
-    def taxa(self) -> list[float] | None:
+    def taxa(self) -> list[float | None] | None:
         """
         As taxas de irrigação por estágio do estudo. A
         posição da taxa na lista indica a qual estágio
         ela está associada [e1, e2, e3, ...].
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: As taxas.
-        :type: list[float] | None
+        :type: list[float | None] | None
         """
-        return [v for v in self.data[1::] if v is not None]
+        return _ate_ultimo_valor(self.data[1::])
 
     @taxa.setter
-    def taxa(self, tx: list[float]) -> None:
+    def taxa(self, tx: list[float | None]) -> None:
         self.__atualiza_dados_lista(tx, 1, 1)
 
 
@@ -3523,18 +3589,21 @@ class RQ(Register):
         self.data[0] = r
 
     @property
-    def vazao(self) -> list[float] | None:
+    def vazao(self) -> list[float | None] | None:
         """
         As vazões defluentes mínimas (percentuais)
         para o REE, por estágio [e1, e2, e3, ...].
 
+        Um campo em branco antes do último valor é None na sua posição, e os
+        brancos ao final não entram na lista.
+
         :return: A vazão.
-        :rtype: list[float] | None
+        :rtype: list[float | None] | None
         """
-        return [v for v in self.data[1:] if v is not None]
+        return _ate_ultimo_valor(self.data[1:])
 
     @vazao.setter
-    def vazao(self, v: list[float]) -> None:
+    def vazao(self, v: list[float | None]) -> None:
         self.__atualiza_dados_lista(v, 1, 1)
         self.data[1:] = v
 
