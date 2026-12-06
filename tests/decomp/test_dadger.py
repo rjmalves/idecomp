@@ -89,6 +89,7 @@ from idecomp.decomp.modelos.dadger import (
 
 import inspect
 
+import numpy as np
 import pytest
 from cfinterface.components.defaultregister import DefaultRegister
 from cfinterface.components.register import Register
@@ -721,16 +722,115 @@ def test_registro_vm_dadger():
     assert len(r.data) == 25
 
 
-def test_registro_vm_dadger_estagio_em_branco():
-    # Como no MP, os estágios em branco não entram na lista.
-    m: MagicMock = mock_open(read_data="VM  301    10.       10.")
-    r = VM()
+LISTAS_POR_POSICAO = [
+    # Registro, propriedade e trecho de data com a lista.
+    (CT, "inflexibilidade", slice(4, None, 3)),
+    (CT, "disponibilidade", slice(5, None, 3)),
+    (CT, "cvu", slice(6, None, 3)),
+    (DP, "carga", slice(3, None, 2)),
+    (DP, "duracao", slice(4, None, 2)),
+    (PQ, "geracao", slice(3, 8)),
+    (CD, "limite_superior", slice(4, None, 2)),
+    (CD, "custo", slice(5, None, 2)),
+    (MP, "manutencao", slice(2, None)),
+    (MT, "manutencao", slice(2, None)),
+    (FD, "fator", slice(2, None)),
+    (VE, "volume", slice(1, None)),
+    (VM, "taxa_enchimento", slice(1, None)),
+    (DF, "vazao_defluente_minima", slice(1, None)),
+    (VI, "vazao", slice(2, None)),
+    (EA, "ena", slice(1, None)),
+    (ES, "ena", slice(2, None)),
+    (QI, "vazao", slice(1, None)),
+    (TI, "taxa", slice(1, None)),
+    (RQ, "vazao", slice(1, None)),
+]
+
+
+@pytest.mark.parametrize(
+    "classe, propriedade, trecho",
+    LISTAS_POR_POSICAO,
+    ids=[f"{c.__name__}.{p}" for c, p, _ in LISTAS_POR_POSICAO],
+)
+def test_lista_mantem_posicao_de_campo_em_branco(classe, propriedade, trecho):
+    # Um campo em branco antes do último valor é None na sua posição, para
+    # que os valores seguintes não mudem de estágio (ou patamar). Os
+    # brancos ao final não entram na lista.
+    r = classe()
+    r.data = [float(i) for i in range(len(r.data))]
+    indices = list(range(len(r.data)))[trecho]
+    assert len(indices) >= 4
+    r.data[indices[1]] = None
+    for i in indices[-2:]:
+        r.data[i] = None
+    esperado = [r.data[i] for i in indices[:-2]]
+    assert getattr(r, propriedade) == esperado
+    assert esperado[1] is None
+
+    setattr(r, propriedade, [1.0, None, 3.0])
+    assert getattr(r, propriedade) == [1.0, None, 3.0]
+    assert [r.data[i] for i in indices[:3]] == [1.0, None, 3.0]
+
+
+@pytest.mark.parametrize(
+    "classe, propriedade",
+    [(VM, "taxa_enchimento"), (DF, "vazao_defluente_minima")],
+)
+def test_registro_vm_df_dadger_estagio_em_branco(classe, propriedade):
+    # O DECOMP lê o estágio 3 em branco como zero; a idecomp o mantém como
+    # None, sem deslocar os estágios 4 a 6.
+    linha = classe.IDENTIFIER + "301    80.  80.       80.  80.  80."
+    m: MagicMock = mock_open(read_data=linha)
+    r = classe()
     with patch("builtins.open", m):
         with open("", "") as fp:
             r.read(fp)
 
-    assert r.data[:4] == [301, 10.0, None, 10.0]
-    assert r.taxa_enchimento == [10.0, 10.0]
+    assert getattr(r, propriedade) == [80.0, 80.0, None, 80.0, 80.0, 80.0]
+
+
+def test_vm_df_dadger_estagio_em_branco_como_dataframe():
+    d = _le_dadger(
+        [
+            "VM  301    80.  80.       80.  80.  80.\n",
+            "DF  301    12.  12.       12.  12.  12.\n",
+        ]
+    )
+
+    df_vm = d.vm(df=True)
+    assert df_vm.columns.tolist() == ["codigo_usina"] + [
+        f"taxa_enchimento_{i}" for i in range(1, 7)
+    ]
+    assert np.isnan(df_vm.at[0, "taxa_enchimento_3"])
+    assert df_vm.at[0, "taxa_enchimento_4"] == 80.0
+    df_df = d.df_(df=True)
+    assert np.isnan(df_df.at[0, "vazao_defluente_minima_3"])
+    assert df_df.at[0, "vazao_defluente_minima_4"] == 12.0
+
+
+def test_leitura_escrita_vm_df_dadger_estagio_em_branco():
+    linhas = [
+        "VM  301    80.  80.       80.  80.  80.\n",
+        "DF  301    12.  12.       12.  12.  12.\n",
+    ]
+    d = _le_dadger(linhas)
+    escrito = _escreve_dadger(d)
+
+    assert [linha.rstrip() for linha in escrito.split("\n")[:-1]] == [
+        "VM  301  80.0080.00     80.0080.0080.00",
+        "DF  301  12.0012.00     12.0012.0012.00",
+    ]
+    assert _le_dadger([escrito]) == d
+    assert _compara_leitura_decomp("".join(linhas), escrito).empty
+
+
+def test_escrita_vm_dadger_estagio_em_branco_pelo_setter():
+    d = _le_dadger(["VM  301    80.  80.  80.\n"])
+    d.vm(301).taxa_enchimento = [80.0, None, 45.0]
+    escrito = _escreve_dadger(d)
+
+    assert escrito.rstrip() == "VM  301  80.00     45.00"
+    assert _le_dadger([escrito]).vm(301).taxa_enchimento == [80.0, None, 45.0]
 
 
 def test_registro_df_dadger():
