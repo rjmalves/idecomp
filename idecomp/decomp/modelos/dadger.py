@@ -1695,6 +1695,156 @@ class VE(Register):
         self.__atualiza_dados_lista(cus, 1, 1)
 
 
+class VM(Register):
+    """
+    Registro que contém as taxas de enchimento de volume morto de uma
+    UHE, por estágio do estudo.
+
+    É fornecido para cada UHE com previsão de enchimento de volume
+    morto, seguido do registro :class:`DF` da mesma UHE.
+    """
+
+    __slots__: list[str] = []
+
+    IDENTIFIER = "VM  "
+    IDENTIFIER_DIGITS = 4
+    LINE = Line(
+        [
+            FortranIntegerField(3, 4),
+            FortranFloatField(5, 9, 2),
+            FortranFloatField(5, 14, 2),
+            FortranFloatField(5, 19, 2),
+            FortranFloatField(5, 24, 2),
+            FortranFloatField(5, 29, 2),
+            FortranFloatField(5, 34, 2),
+            FortranFloatField(5, 39, 2),
+            FortranFloatField(5, 44, 2),
+            FortranFloatField(5, 49, 2),
+            FortranFloatField(5, 54, 2),
+            FortranFloatField(5, 59, 2),
+            FortranFloatField(5, 64, 2),
+            FortranFloatField(5, 69, 2),
+            FortranFloatField(5, 74, 2),
+            FortranFloatField(5, 79, 2),
+            FortranFloatField(5, 84, 2),
+            FortranFloatField(5, 89, 2),
+            FortranFloatField(5, 94, 2),
+            FortranFloatField(5, 99, 2),
+            FortranFloatField(5, 104, 2),
+            FortranFloatField(5, 109, 2),
+            FortranFloatField(5, 114, 2),
+            FortranFloatField(5, 119, 2),
+            FortranFloatField(5, 124, 2),
+        ]
+    )
+
+    @property
+    def codigo_usina(self) -> int | None:
+        """
+        O código da UHE em enchimento de volume morto, conforme o registro UH.
+
+        :return: O código.
+        :rtype: int | None
+        """
+        return self.data[0]
+
+    @codigo_usina.setter
+    def codigo_usina(self, c: int) -> None:
+        self.data[0] = c
+
+    @property
+    def taxa_enchimento(self) -> list[float] | None:
+        """
+        As taxas de enchimento de volume morto, em m3/s, por estágio do
+        estudo até a entrada em operação da UHE ou até o estágio final.
+        A posição na lista indica a qual estágio a taxa está associada
+        [e1, e2, e3, ...].
+
+        :return: As taxas.
+        :rtype: list[float] | None
+        """
+        return [v for v in self.data[1:] if v is not None]
+
+    @taxa_enchimento.setter
+    def taxa_enchimento(self, t: list[float]) -> None:
+        self.data[1:] = [*t, *[None] * (len(self.data) - 1 - len(t))]
+
+
+class DF(Register):
+    """
+    Registro que contém as descargas de fundo de uma UHE durante o
+    enchimento de volume morto, por estágio do estudo.
+
+    A descarga de fundo impõe uma defluência mínima obrigatória. Para
+    fixar a defluência, devem ser usadas as restrições hidráulicas RHQ.
+    """
+
+    __slots__: list[str] = []
+
+    IDENTIFIER = "DF  "
+    IDENTIFIER_DIGITS = 4
+    LINE = Line(
+        [
+            FortranIntegerField(3, 4),
+            FortranFloatField(5, 9, 2),
+            FortranFloatField(5, 14, 2),
+            FortranFloatField(5, 19, 2),
+            FortranFloatField(5, 24, 2),
+            FortranFloatField(5, 29, 2),
+            FortranFloatField(5, 34, 2),
+            FortranFloatField(5, 39, 2),
+            FortranFloatField(5, 44, 2),
+            FortranFloatField(5, 49, 2),
+            FortranFloatField(5, 54, 2),
+            FortranFloatField(5, 59, 2),
+            FortranFloatField(5, 64, 2),
+            FortranFloatField(5, 69, 2),
+            FortranFloatField(5, 74, 2),
+            FortranFloatField(5, 79, 2),
+            FortranFloatField(5, 84, 2),
+            FortranFloatField(5, 89, 2),
+            FortranFloatField(5, 94, 2),
+            FortranFloatField(5, 99, 2),
+            FortranFloatField(5, 104, 2),
+            FortranFloatField(5, 109, 2),
+            FortranFloatField(5, 114, 2),
+            FortranFloatField(5, 119, 2),
+            FortranFloatField(5, 124, 2),
+        ]
+    )
+
+    @property
+    def codigo_usina(self) -> int | None:
+        """
+        O código da UHE em enchimento de volume morto, conforme o registro UH.
+
+        :return: O código.
+        :rtype: int | None
+        """
+        return self.data[0]
+
+    @codigo_usina.setter
+    def codigo_usina(self, c: int) -> None:
+        self.data[0] = c
+
+    @property
+    def vazao_defluente_minima(self) -> list[float] | None:
+        """
+        As vazões defluentes mínimas obrigatórias, em m3/s, por estágio
+        do estudo durante o enchimento de volume morto. A posição na
+        lista indica a qual estágio a vazão está associada
+        [e1, e2, e3, ...].
+
+        :return: As vazões.
+        :rtype: list[float] | None
+        """
+        return [v for v in self.data[1:] if v is not None]
+
+    @vazao_defluente_minima.setter
+    def vazao_defluente_minima(self, v: list[float]) -> None:
+        self.data[1:] = [*v, *[None] * (len(self.data) - 1 - len(v))]
+
+
 class RE(Register):
     """
     Registro que contém os cadastros de restrições elétricas.

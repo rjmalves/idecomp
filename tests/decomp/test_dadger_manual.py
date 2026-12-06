@@ -153,6 +153,13 @@ def test_compara_linhas_de_registro_fora_do_manual():
     ]
 
 
+def test_compara_linhas_vm_com_mesmo_valor_em_textos_diferentes():
+    assert compara_linhas("VM  301    80.  80.", "VM  301  80.00 80.0") == []
+    assert compara_linhas("DF  301    12.", "DF  301    13.") == [
+        DiferencaLeitura("DF", 10, 14, "  12.", "  13.", 12.0, 13.0)
+    ]
+
+
 def test_compara_linhas_de_registros_diferentes():
     assert compara_linhas("RE  449", "LU  449") == [
         DiferencaLeitura("RE", 1, 7, "RE  449", "LU  449", None, None)

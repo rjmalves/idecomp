@@ -83,11 +83,14 @@ from idecomp.decomp.modelos.dadger import (
     VA,
     VU,
     DA,
+    VM,
+    DF,
 )
 
 import inspect
 
 import pytest
+from cfinterface.components.defaultregister import DefaultRegister
 from cfinterface.components.register import Register
 
 import idecomp.decomp.modelos.dadger as modelos_dadger
@@ -179,7 +182,10 @@ from tests.mocks.arquivos.dadger import (
     MockVU,
     MockVA,
     MockDA,
+    MockVM,
+    MockDF,
     MockDadger,
+    MockDadgerEnchimento,
 )
 
 
@@ -694,6 +700,54 @@ def test_registro_mp_dadger():
     ]
     r.manutencao = [1.0, 1.0]
     assert r.manutencao == [1.0, 1.0]
+
+
+def test_registro_vm_dadger():
+    m: MagicMock = mock_open(read_data="".join(MockVM))
+    r = VM()
+    with patch("builtins.open", m):
+        with open("", "") as fp:
+            r.read(fp)
+
+    assert r.data == [301] + [80.0] * 6 + [None] * 18
+    assert r.codigo_usina == 301
+    r.codigo_usina = 302
+    assert r.codigo_usina == 302
+    assert r.taxa_enchimento == [80.0] * 6
+    taxas = [45.0, 45.0]
+    r.taxa_enchimento = taxas
+    assert r.taxa_enchimento == [45.0, 45.0]
+    assert taxas == [45.0, 45.0]
+    assert len(r.data) == 25
+
+
+def test_registro_vm_dadger_estagio_em_branco():
+    # Como no MP, os estágios em branco não entram na lista.
+    m: MagicMock = mock_open(read_data="VM  301    10.       10.")
+    r = VM()
+    with patch("builtins.open", m):
+        with open("", "") as fp:
+            r.read(fp)
+
+    assert r.data[:4] == [301, 10.0, None, 10.0]
+    assert r.taxa_enchimento == [10.0, 10.0]
+
+
+def test_registro_df_dadger():
+    m: MagicMock = mock_open(read_data="".join(MockDF))
+    r = DF()
+    with patch("builtins.open", m):
+        with open("", "") as fp:
+            r.read(fp)
+
+    assert r.data == [301] + [12.0] * 6 + [None] * 18
+    assert r.codigo_usina == 301
+    r.codigo_usina = 302
+    assert r.codigo_usina == 302
+    assert r.vazao_defluente_minima == [12.0] * 6
+    r.vazao_defluente_minima = [7.5, 7.5, 7.5]
+    assert r.vazao_defluente_minima == [7.5, 7.5, 7.5]
+    assert len(r.data) == 25
 
 
 def test_registro_mt_dadger():
@@ -2708,6 +2762,8 @@ def test_campos_nao_encontrados_dadger():
     assert d.ts() is None
     assert d.pv() is None
     assert d.cs is None
+    assert d.vm(0) is None
+    assert d.df_(0) is None
 
 
 def test_campos_encontrados_dadger():
@@ -2869,6 +2925,81 @@ def test_ha_la_ca_dadger():
     assert df_la["limite_superior"].tolist() == [3200.0, 3000.0]
     assert d.ha(df=True)["codigo_restricao"].tolist() == [7]
     assert d.ca(df=True)["codigo_usina"].tolist() == [156]
+
+
+def _le_dadger(linhas: list[str]) -> Dadger:
+    m: MagicMock = mock_open(read_data="".join(linhas))
+    with patch("builtins.open", m):
+        return Dadger.read("./tests/mocks/arquivos/dadger.py")
+
+
+def _escreve_dadger(d: Dadger) -> str:
+    m: MagicMock = mock_open(read_data="")
+    with patch("builtins.open", m):
+        d.write("./tests/mocks/arquivos/dadger.py")
+        chamadas = m.mock_calls
+        return "".join(chamadas[i].args[0] for i in range(2, len(chamadas) - 1))
+
+
+def test_vm_df_dadger():
+    d = _le_dadger(MockDadgerEnchimento)
+
+    vm = d.vm(301)
+    assert isinstance(vm, VM)
+    assert vm.taxa_enchimento == [80.0] * 6
+    df = d.df_(codigo_usina=301)
+    assert isinstance(df, DF)
+    assert df.vazao_defluente_minima == [12.0] * 6
+    assert d.df_(302).vazao_defluente_minima == [7.5] * 8
+    assert [r.codigo_usina for r in d.vm()] == [301, 302]
+    assert [r.codigo_usina for r in d.df_()] == [301, 302]
+    assert d.vm(303) is None
+    assert d.df_(303) is None
+    textos = [r.data for r in d.data.of_type(DefaultRegister)]
+    assert not [t for t in textos if t.startswith(("VM", "DF"))]
+
+
+def test_vm_df_dadger_como_dataframe():
+    # A UHE 302 tem mais estágios que a 301, a primeira do arquivo.
+    d = _le_dadger(MockDadgerEnchimento)
+
+    df_vm = d.vm(df=True)
+    assert df_vm.columns.tolist() == ["codigo_usina"] + [
+        f"taxa_enchimento_{i}" for i in range(1, 9)
+    ]
+    assert df_vm["codigo_usina"].tolist() == [301, 302]
+    assert df_vm["taxa_enchimento_1"].tolist() == [80.0, 45.0]
+    assert df_vm["taxa_enchimento_8"].isna().tolist() == [True, False]
+
+    df_df = d.df_(df=True)
+    assert df_df.columns.tolist() == ["codigo_usina"] + [
+        f"vazao_defluente_minima_{i}" for i in range(1, 9)
+    ]
+    assert df_df["codigo_usina"].tolist() == [301, 302]
+    assert df_df["vazao_defluente_minima_6"].tolist() == [12.0, 7.5]
+    assert df_df["vazao_defluente_minima_7"].isna().tolist() == [True, False]
+
+
+def test_leitura_escrita_vm_df_dadger():
+    # Como nos demais registros, os valores são escritos com a precisão
+    # do modelo e a linha tem brancos até a última coluna do manual (129).
+    # O DECOMP lê os mesmos valores do arquivo original.
+    d = _le_dadger(MockDadgerEnchimento)
+    escrito = _escreve_dadger(d)
+
+    linhas = escrito.split("\n")[:-1]
+    assert linhas[:3] == [
+        linha.rstrip("\n") for linha in MockDadgerEnchimento[:3]
+    ]
+    assert [linha.rstrip() for linha in linhas[3:]] == [
+        "VM  301  " + "80.00" * 6,
+        "DF  301  " + "12.00" * 6,
+        "VM  302  " + "45.00" * 8,
+        "DF  302  " + " 7.50" * 8,
+    ]
+    assert all(len(linha) == 129 for linha in linhas[3:])
+    assert _le_dadger([escrito]) == d
+    assert _compara_leitura_decomp("".join(MockDadgerEnchimento), escrito).empty
 
 
 def test_cx_dadger():

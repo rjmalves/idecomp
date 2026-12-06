@@ -9,7 +9,8 @@ implícitas escrito sem ponto, os últimos dígitos são a parte fracionária.
 As colunas do manual são a referência para a leitura; as casas decimais de
 formatos como F10.0 não limitam o que o deck pode conter.
 
-As páginas citadas são as do PDF do manual.
+As páginas citadas são as do PDF do manual. Os registros VM e DF seguem a
+versão 32.15.2 (julho de 2026) do manual, na seção citada.
 """
 
 from typing import Literal, NamedTuple
@@ -355,6 +356,10 @@ CAMPOS: dict[str, list[CampoManual]] = {
     "RQ": [_inteiro(5, 6)] + _repete(10, 5, 24),
     # p. 67. O FORMATO é 24(F5.0); as COLUNAS 10-94 dariam 17 valores.
     "VE": [_inteiro(5, 7)] + _repete(10, 5, 24),
+    # Manual v32.15.2, §3.4.6.10. Os campos 3 a 19 dariam 17 valores; o
+    # FORMATO 24(F5.0) e as COLUNAS 10-129 dão 24.
+    "VM": [_inteiro(5, 7)] + _repete(10, 5, 24),
+    "DF": [_inteiro(5, 7)] + _repete(10, 5, 24),
     # p. 68
     "HA": [_inteiro(5, 7), _inteiro(10, 11), _inteiro(15, 16)],
     # p. 68
