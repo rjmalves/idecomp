@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Nao Publicado]
 
+## [1.21.0] - 2026-12-06
+
 ### Corrigido
 
 - As listas por estágio ou por patamar dos registros do `dadger` descartavam um campo em branco no meio do registro, e os valores seguintes passavam a uma posição anterior, sem aviso: em `VM  301    80.  80.       80.`, a taxa do estágio 4 era retornada como a do estágio 3. Um campo em branco antes do último valor passa a ser `None` na sua posição, e os campos em branco ao final continuam fora da lista. O DECOMP lê esse campo como zero. Com `df=True`, o campo é `NaN` na sua própria coluna, e os métodos de atribuição aceitam `None`, escrito como campo em branco. As propriedades passam a ser tipadas como `list[float | None] | None`. Os registros sem campos em branco no meio são lidos como antes. As propriedades corrigidas são `taxa_enchimento` do `VM`, `vazao_defluente_minima` do `DF`, `manutencao` do `MP` e do `MT`, `fator` do `FD`, `volume` do `VE`, `vazao` do `VI`, do `QI` e do `RQ`, `ena` do `EA` e do `ES`, `taxa` do `TI`, `inflexibilidade`, `disponibilidade` e `cvu` do `CT`, `carga` e `duracao` do `DP`, `geracao` do `PQ` e `limite_superior` e `custo` do `CD`.
@@ -377,7 +379,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 - Métodos le_arquivo e escreve_arquivo deprecados
 
-[Nao Publicado]: https://github.com/rjmalves/idecomp/compare/v1.20.0...HEAD
+[Nao Publicado]: https://github.com/rjmalves/idecomp/compare/v1.21.0...HEAD
+[1.21.0]: https://github.com/rjmalves/idecomp/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/rjmalves/idecomp/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/rjmalves/idecomp/compare/v1.18.3...v1.19.0
 [1.18.3]: https://github.com/rjmalves/idecomp/compare/v1.18.2...v1.18.3
