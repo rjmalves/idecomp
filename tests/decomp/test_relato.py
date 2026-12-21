@@ -13,6 +13,7 @@ from idecomp.decomp.modelos.relato import (
     BlocoDadosTermicasRelato,
     BlocoDisponibilidadesTermicasRelato,
     BlocoDadosMercadoRelato,
+    BlocoDadosEnchimentoVolumeMortoRelato,
     BlocoENAAcoplamentoREERelato,
     BlocoEnergiaArmazenadaREERelato,
     BlocoEnergiaArmazenadaSubsistemaRelato,
@@ -26,6 +27,7 @@ from idecomp.decomp.modelos.relato import (
 from idecomp.decomp.relato import Relato
 
 import pandas as pd
+import pytest
 
 from tests.mocks.mock_open import mock_open
 from unittest.mock import MagicMock, patch
@@ -37,6 +39,8 @@ from tests.mocks.arquivos.relato import (
     MockBlocoDiasExcluidosSemanas,
     MockCMO,
     MockConvergencia,
+    MockDadosEnchimentoVolumeMorto,
+    MockDadosEnchimentoVolumeMortoSemanal,
     MockDadosMercado,
     MockDadosTermicas,
     MockDisponibilidadesTermicas,
@@ -376,6 +380,73 @@ def test_bloco_disponibilidades_termicas():
     assert b.data.iloc[0, 7] == 100.0
 
 
+def test_bloco_dados_enchimento_volume_morto():
+    m: MagicMock = mock_open(read_data="".join(MockDadosEnchimentoVolumeMorto))
+    b = BlocoDadosEnchimentoVolumeMortoRelato()
+    with patch("builtins.open", m):
+        with open("", "") as fp:
+            b.read(fp)
+
+    assert b.data.columns.tolist() == [
+        "nome_usina",
+        "volume_morto",
+        "volume_inicial",
+        "meta_enchimento",
+        "taxa_enchimento_1",
+        "taxa_enchimento_2",
+    ]
+    assert b.data.iloc[0].tolist() == [
+        "ESTRELA",
+        232.5,
+        100.0,
+        232.5,
+        30.0,
+        20.5,
+    ]
+    assert b.data.shape[0] == 1
+
+
+def test_bloco_dados_enchimento_volume_morto_semanal():
+    m: MagicMock = mock_open(
+        read_data="".join(MockDadosEnchimentoVolumeMortoSemanal)
+    )
+    b = BlocoDadosEnchimentoVolumeMortoRelato()
+    with patch("builtins.open", m):
+        with open("", "") as fp:
+            b.read(fp)
+
+    assert b.data.shape == (2, 10)
+    assert b.data.columns[-1] == "taxa_enchimento_6"
+    assert b.data.iloc[0, -1] == 20.5
+    assert b.data.iloc[1].tolist() == [
+        "UHE TESTE",
+        1520.3,
+        0.0,
+        1520.3,
+        150.0,
+        150.0,
+        150.0,
+        150.0,
+        0.0,
+        0.0,
+    ]
+
+
+def test_bloco_dados_enchimento_volume_morto_sem_estagios():
+    sem_estagios = [
+        "   X------------X----------------X------------X\n"
+        if "X---" in linha
+        else linha
+        for linha in MockDadosEnchimentoVolumeMorto
+    ]
+    m: MagicMock = mock_open(read_data="".join(sem_estagios))
+    b = BlocoDadosEnchimentoVolumeMortoRelato()
+    with patch("builtins.open", m):
+        with open("", "") as fp:
+            with pytest.raises(ValueError, match="3 colunas fixas"):
+                b.read(fp)
+
+
 def test_bloco_dados_mercado():
     m: MagicMock = mock_open(read_data="".join(MockDadosMercado))
     b = BlocoDadosMercadoRelato()
@@ -567,6 +638,7 @@ def test_atributos_encontrados_relato():
         assert rel.volume_util_reservatorios is not None
         assert rel.dados_termicas is not None
         assert rel.disponibilidades_termicas is not None
+        assert rel.dados_enchimento_volume_morto is not None
         assert rel.dados_mercado is not None
         assert rel.ena_acoplamento_ree is not None
         assert rel.energia_armazenada_ree is not None
@@ -594,6 +666,7 @@ def test_atributos_nao_encontrados_relato():
         assert rel.volume_util_reservatorios is None
         assert rel.dados_termicas is None
         assert rel.disponibilidades_termicas is None
+        assert rel.dados_enchimento_volume_morto is None
         assert rel.dados_mercado is None
         assert rel.ena_acoplamento_ree is None
         assert rel.energia_armazenada_ree is None

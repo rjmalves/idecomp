@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Nao Publicado]
 
+### Adicionado
+
+- Propriedade `dados_enchimento_volume_morto` da classe `Relato`, com a tabela "Relatorio dos Dados de Enchimento de Volume Morto" do `relato`: por UHE, o nome (`nome_usina`), o volume morto, o volume inicial e a meta de enchimento, em hm3 (`volume_morto`, `volume_inicial` e `meta_enchimento`), e a taxa de enchimento de cada estágio, em m3/s (`taxa_enchimento_1` a `taxa_enchimento_N`), com os nomes das colunas do método `vm` da classe `Dadger` com `df=True`. A taxa da tabela é a que o DECOMP usa: quando a taxa do registro `VM` encheria mais que o volume morto, o DECOMP a reduz, e o `relato` mostra a taxa reduzida, como 20,5 m3/s no lugar dos 30 m3/s do `dadger` no segundo estágio de um caso mensal. As colunas vêm da linha separadora da tabela (`X---X---X`), com uma taxa por estágio do caso, e uma linha separadora sem colunas de estágio gera `ValueError`.
+
 ## [1.21.0] - 2026-12-06
 
 ### Corrigido
