@@ -3224,6 +3224,33 @@ MockBlocoDiasExcluidosSemanas = [
     "\n",
 ]
 
+MockDadosEnchimentoVolumeMorto = [
+    "   Relatorio dos Dados de Enchimento de Volume Morto\n",
+    "\n",
+    "   X------------X----------------X------------X------X------X\n",
+    "        Usina      Volume (HM3)    Meta (HM3)  Mes_01 Mes_02\n",
+    "                  Morto  Inicial   Enchimento  (M3/S) (M3/S)\n",
+    "   X------------X----------------X------------X------X------X\n",
+    "    ESTRELA        232.5   100.0      232.5      30.0   20.5\n",
+    "   X------------X----------------X------------X------X------X\n",
+    "\n",
+]
+
+# A tabela acima no leiaute de um caso semanal, com 6 estágios como em
+# MockDisponibilidadesTermicas, e uma segunda usina.
+MockDadosEnchimentoVolumeMortoSemanal = [
+    "   Relatorio dos Dados de Enchimento de Volume Morto\n",
+    "\n",
+    "   X------------X----------------X------------X------X------X------X------X------X------X\n",
+    "        Usina      Volume (HM3)    Meta (HM3)  Sem_01 Sem_02 Sem_03 Sem_04 Sem_05 Mes_02\n",
+    "                  Morto  Inicial   Enchimento  (M3/S) (M3/S) (M3/S) (M3/S) (M3/S) (M3/S)\n",
+    "   X------------X----------------X------------X------X------X------X------X------X------X\n",
+    "    ESTRELA        232.5   100.0      232.5      30.0   30.0   30.0   30.0   30.0   20.5\n",
+    "    UHE TESTE     1520.3     0.0     1520.3     150.0  150.0  150.0  150.0    0.0    0.0\n",
+    "   X------------X----------------X------------X------X------X------X------X------X------X\n",
+    "\n",
+]
+
 MockRelato = (
     MockREEsSubmercado
     + MockUHEsREEsSubmercado
@@ -3238,6 +3265,7 @@ MockRelato = (
     + MockVolumeUtilReservatorio
     + MockDadosTermicas
     + MockDisponibilidadesTermicas
+    + MockDadosEnchimentoVolumeMorto
     + MockDadosMercado
     + MockENAAcoplamentoREE
     + MockEnergiaArmazenadaREE

@@ -9,6 +9,7 @@ from idecomp.decomp.modelos.relato import (
     BlocoCMORelato,
     BlocoConvergenciaRelato,
     BlocoCustoOperacaoValorEsperadoRelato,
+    BlocoDadosEnchimentoVolumeMortoRelato,
     BlocoDadosMercadoRelato,
     BlocoDadosTermicasRelato,
     BlocoDiasExcluidosSemanas,
@@ -57,6 +58,7 @@ class Relato(BlockFile):
         BlocoDadosTermicasRelato,
         BlocoDisponibilidadesTermicasRelato,
         BlocoDadosMercadoRelato,
+        BlocoDadosEnchimentoVolumeMortoRelato,
         BlocoEnergiaArmazenadaREERelato,
         BlocoEnergiaArmazenadaSubsistemaRelato,
         BlocoENAPreEstudoMensalREERelato,
@@ -503,6 +505,34 @@ class Relato(BlockFile):
         """
         b = self.data.get_blocks_of_type(BlocoDadosMercadoRelato)
         if isinstance(b, BlocoDadosMercadoRelato):
+            return b.data
+        return None
+
+    @property
+    def dados_enchimento_volume_morto(self) -> pd.DataFrame | None:
+        """
+        Obtém a tabela de dados de enchimento de volume morto das UHEs
+        existente no :class:`Relato`, com os volumes em hm3 e as taxas
+        de enchimento de cada estágio em m3/s.
+
+        A taxa de um estágio é a que o DECOMP usa. Quando a taxa do
+        registro `VM` do `dadger` encheria mais que o volume morto, o
+        DECOMP a reduz, e esta tabela tem a taxa reduzida.
+
+        - nome_usina (`str`)
+        - volume_morto (`float`)
+        - volume_inicial (`float`)
+        - meta_enchimento (`float`)
+        - taxa_enchimento_1 (`float`)
+        - taxa_enchimento_2 (`float`)
+        - ...
+        - taxa_enchimento_N (`float`)
+
+        :return: O DataFrame com os valores
+        :rtype: pd.DataFrame | None
+        """
+        b = self.data.get_blocks_of_type(BlocoDadosEnchimentoVolumeMortoRelato)
+        if isinstance(b, BlocoDadosEnchimentoVolumeMortoRelato):
             return b.data
         return None
 

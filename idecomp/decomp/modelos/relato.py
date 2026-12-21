@@ -22,6 +22,7 @@ from idecomp.config import (
     MAX_UTES,
     MESES_DF,
 )
+from idecomp.decomp.modelos.blocos.separador import colunas_separador
 
 
 class BlocoREEsSubsistemas(Block):
@@ -1422,6 +1423,86 @@ class BlocoDadosMercadoRelato(Block):
             subsistemas.append(dados[1])
             tabela[i, :] = dados[2:]
             i += 1
+
+
+class BlocoDadosEnchimentoVolumeMortoRelato(Block):
+    """
+    Bloco com os dados de enchimento de volume morto das UHEs
+    existente no :class:`Relato`.
+    """
+
+    __slots__: list[str] = []
+
+    BEGIN_PATTERN = "Relatorio dos Dados de Enchimento de Volume Morto"
+    END_PATTERN = ""
+
+    def __eq__(self, o: object) -> bool:
+        if not isinstance(o, BlocoDadosEnchimentoVolumeMortoRelato):
+            return False
+        bloco: BlocoDadosEnchimentoVolumeMortoRelato = o
+        if not all(
+            [
+                isinstance(self.data, pd.DataFrame),
+                isinstance(o.data, pd.DataFrame),
+            ]
+        ):
+            return False
+        else:
+            return self.data.equals(bloco.data)
+
+    # Override
+    def read(self, file: IO[Any], *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
+        # Salta o título e a linha em branco
+        for _ in range(2):
+            file.readline()
+        separador = file.readline()
+        colunas = colunas_separador(separador)
+        # As colunas fixas são a usina, a dos volumes morto e inicial e a da
+        # meta de enchimento. Depois delas vem uma taxa por estágio do caso.
+        num_estagios = len(colunas) - 3
+        if num_estagios < 1:
+            raise ValueError(
+                "Tabela de enchimento de volume morto do relato com"
+                f" {len(colunas)} colunas na linha separadora, que não são"
+                " 3 colunas fixas e uma por estágio:"
+                f" {separador.rstrip()!r}"
+            )
+        # Os volumes morto e inicial dividem a mesma coluna do separador,
+        # cada um com a metade dela.
+        tamanho_volumes, inicio_volumes = colunas[1]
+        tamanho_morto = tamanho_volumes // 2
+        linha_usina = Line(
+            [
+                LiteralField(*colunas[0]),
+                FloatField(tamanho_morto, inicio_volumes, 1),
+                FloatField(
+                    tamanho_volumes - tamanho_morto,
+                    inicio_volumes + tamanho_morto,
+                    1,
+                ),
+                FloatField(*colunas[2], 1),
+            ]
+            + [FloatField(*c, 1) for c in colunas[3:]]
+        )
+        cols = [
+            "nome_usina",
+            "volume_morto",
+            "volume_inicial",
+            "meta_enchimento",
+        ] + [f"taxa_enchimento_{e}" for e in range(1, num_estagios + 1)]
+        # Salta o cabeçalho e a linha separadora que o fecha
+        for _ in range(3):
+            file.readline()
+
+        usinas: list[list[Any]] = []
+        while True:
+            linha = file.readline()
+            if "X---" in linha or len(linha.strip()) == 0:
+                break
+            usinas.append(linha_usina.read(linha))
+        df = pd.DataFrame(usinas, columns=cols)
+        df[cols[1:]] = df[cols[1:]].astype(float)
+        self.data = df
 
 
 class BlocoENAAcoplamentoREERelato(Block):

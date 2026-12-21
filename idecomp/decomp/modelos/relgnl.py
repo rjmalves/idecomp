@@ -13,21 +13,13 @@ from cfinterface.components.line import Line
 from cfinterface.components.literalfield import LiteralField
 
 from idecomp.config import MAX_ESTAGIOS, MAX_UTES
-
-
-def _colunas_separador(separador: str) -> list[tuple[int, int]]:
-    # As colunas de uma tabela do relgnl são delimitadas pelos X da linha
-    # separadora (X---X---X). Cada coluna começa no X à sua esquerda, que é
-    # branco nas linhas de dados, exceto quando um valor ocupa uma coluna a
-    # mais, como as durações de 100 h ou mais nas linhas MENSAL e Mes.
-    marcas = [i for i, c in enumerate(separador) if c == "X"]
-    return [(fim - inicio, inicio) for inicio, fim in zip(marcas, marcas[1:])]
+from idecomp.decomp.modelos.blocos.separador import colunas_separador
 
 
 def _linha_operacao(separador: str, cabecalho: str) -> Line:
     # Após as colunas de geração e duração de cada patamar vêm o custo e, em
     # algumas tabelas, a data de início da semana.
-    colunas = _colunas_separador(separador)
+    colunas = colunas_separador(separador)
     num_patamares = cabecalho.count("pat_")
     finais = len(colunas) - 4 - 2 * num_patamares
     if num_patamares < 1 or finais not in (1, 2):
@@ -92,7 +84,7 @@ class BlocoDadosUsinasRelgnl(Block):
 
         file.readline()
         separador = file.readline()
-        colunas = _colunas_separador(separador)
+        colunas = colunas_separador(separador)
         num_patamares, resto = divmod(len(colunas) - 4, 3)
         if resto != 0 or num_patamares < 1:
             raise ValueError(
