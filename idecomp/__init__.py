@@ -8,4 +8,5 @@ e saída do DECOMP.
 
 __version__ = "1.22.0"
 
-from . import decomp  # noqa
+from . import decomp as decomp  # noqa
+from . import libs as libs  # noqa
