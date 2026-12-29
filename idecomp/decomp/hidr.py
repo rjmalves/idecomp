@@ -296,7 +296,9 @@ class Hidr(RegisterFile):
         return df
 
     def __atualiza_registros(self) -> None:
-        registros: list[RegistroUHEHidr] = [r for r in self.data][1:]  # type: ignore[assignment]
+        registros: list[RegistroUHEHidr] = list(
+            self.data.of_type(RegistroUHEHidr)
+        )
         for (_, linha), r in zip(self.cadastro.iterrows(), registros):
             r.nome = linha["nome_usina"]
             r.posto = linha["posto"]
@@ -320,6 +322,9 @@ class Hidr(RegisterFile):
                 [f"evaporacao_{m}" for m in MESES_ABREV]
             ].tolist()
             r.numero_conjuntos_maquinas = linha["numero_conjuntos_maquinas"]
+            r.numero_maquinas_conjunto = linha[
+                [f"maquinas_conjunto_{i}" for i in range(1, 6)]
+            ].tolist()
             r.potef_conjunto = linha[
                 [f"potencia_nominal_conjunto_{i}" for i in range(1, 6)]
             ].tolist()

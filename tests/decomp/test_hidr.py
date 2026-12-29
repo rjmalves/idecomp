@@ -245,3 +245,59 @@ def test_leitura_escrita_hidr_f64():
     h2 = Hidr.read(buffer.getvalue())
     assert h2.tamanho_registro == RegistroUHEHidrF64.TAMANHO_REGISTRO
     assert h1 == h2
+
+
+@pytest.mark.parametrize(
+    "arq, converter_f64",
+    [(ARQ_TESTE, False), (ARQ_TESTE_F64, False), (ARQ_TESTE, True)],
+)
+def test_edicao_maquinas_conjunto_roundtrip(arq: str, converter_f64: bool):
+    h1 = Hidr.read(arq)
+    if converter_f64:
+        h1.converte_tamanho_registro("f64")
+    idx = h1.cadastro[h1.cadastro["maquinas_conjunto_1"] > 0].index[0]
+    esperados = [
+        int(h1.cadastro.loc[idx, f"maquinas_conjunto_{i}"]) + i
+        for i in range(1, 6)
+    ]
+    for i, val in enumerate(esperados, start=1):
+        h1.cadastro.loc[idx, f"maquinas_conjunto_{i}"] = val
+    buf = BytesIO()
+    h1.write(buf)
+    h2 = Hidr.read(buf.getvalue())
+    obtidos = [
+        int(h2.cadastro.loc[idx, f"maquinas_conjunto_{i}"]) for i in range(1, 6)
+    ]
+    assert obtidos == esperados
+
+
+@pytest.mark.parametrize(
+    "arq, op_start",
+    [(ARQ_TESTE, 196), (ARQ_TESTE_F64, 236)],
+)
+def test_preservacao_bytes_opacos_e_latin1(arq: str, op_start: int):
+    with open(arq, "rb") as fp:
+        raw = bytearray(fp.read())
+    payload = (bytes(range(128, 256)) * 3)[:300]
+    raw[op_start : op_start + 300] = payload
+    h = Hidr.read(bytes(raw))
+    idx = h.cadastro.index[0]
+    h.cadastro.loc[idx, "nome_usina"] = "SÃO SIMÃO"
+    h.cadastro.loc[idx, "observacao"] = "Vazão ecológica 100%"
+    buf = BytesIO()
+    h.write(buf)
+    out = buf.getvalue()
+    assert len(out) == len(raw)
+    assert out[op_start : op_start + 300] == payload
+    assert out[:12] == "SÃO SIMÃO".ljust(12).encode("latin-1")
+    h2 = Hidr.read(out)
+    assert h2.cadastro.loc[idx, "nome_usina"] == "SÃO SIMÃO"
+    assert h2.cadastro.loc[idx, "observacao"] == "Vazão ecológica 100%"
+
+
+def test_escrita_hidr_caractere_fora_latin1_levanta_erro():
+    h = Hidr.read(ARQ_TESTE)
+    idx = h.cadastro.index[0]
+    h.cadastro.loc[idx, "nome_usina"] = "USINA €"
+    with pytest.raises(UnicodeEncodeError):
+        h.write(BytesIO())
