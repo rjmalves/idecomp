@@ -198,7 +198,9 @@ class SecaoDadosMapcut(Section):
     def __le_setimo_oitavo_registros(self, file: IO[Any]) -> None:
         for uhe in range(1, self.numero_uhes_tempo_viagem + 1, 1):
             for est in range(1, self.numero_estagios + 1, 1):
-                lags = self.lag_tempo_viagem_por_uhe[(uhe * est) - 1]
+                lags = self.lag_tempo_viagem_por_uhe[
+                    (uhe - 1) * self.numero_estagios + (est - 1)
+                ]
                 for lag in range(0, lags + 1, 1):
                     if (est == 1) & (lag == 0):
                         self.__le_setimo_registro(file)
@@ -213,26 +215,30 @@ class SecaoDadosMapcut(Section):
             dtype=np.int32,
             count=tamanho_primeiro_bloco,
         )
-        ngnl = list(dados_primeiro_bloco)[0]
-        tamanho_segundo_bloco = int(3 * ngnl)
-        dados_segundo_bloco = np.frombuffer(
-            file.read(tamanho_segundo_bloco * 4),
-            dtype=np.int32,
-            count=tamanho_segundo_bloco,
-        )
-        tamanho_terceiro_bloco = int(len(self.patamares_por_estagio) * ngnl)
-        dados_terceiro_bloco = np.frombuffer(
-            file.read(tamanho_terceiro_bloco * 8),
-            dtype=np.float64,
-            count=tamanho_terceiro_bloco,
-        )
-        dados = (
-            list(dados_primeiro_bloco)
-            + list(dados_segundo_bloco)
-            + list(dados_terceiro_bloco)
-        )
+        ngnl = int(dados_primeiro_bloco[0])
+        if ngnl > 0:
+            tamanho_segundo_bloco = 3 * ngnl
+            dados_segundo_bloco = np.frombuffer(
+                file.read(tamanho_segundo_bloco * 4),
+                dtype=np.int32,
+                count=tamanho_segundo_bloco,
+            )
+            numero_patamares = dados_segundo_bloco[2 * ngnl : 3 * ngnl]
+            tamanho_terceiro_bloco = int(sum(int(p) for p in numero_patamares))
+            dados_terceiro_bloco = np.frombuffer(
+                file.read(tamanho_terceiro_bloco * 8),
+                dtype=np.float64,
+                count=tamanho_terceiro_bloco,
+            )
+            dados = (
+                list(dados_primeiro_bloco)
+                + list(dados_segundo_bloco)
+                + list(dados_terceiro_bloco)
+            )
+        else:
+            dados = list(dados_primeiro_bloco)
         self.__contador_registro = self.__contador_registro + 1
-        self.data["dados_gnl"] += list(dados)
+        self.data["dados_gnl"] += dados
 
     def __le_decimo_registro(self, file: IO[Any]) -> None:
         file.seek(self.__contador_registro * self.REGISTER_SIZE)
@@ -277,7 +283,7 @@ class SecaoDadosMapcut(Section):
         for no in range(1, self.numero_cenarios + 1):
             if no in self.indice_primeiro_no_estagio:
                 index = self.indice_primeiro_no_estagio.index(no)
-                estagio = self.indice_primeiro_no_estagio[index]
+                estagio = index + 1
             lista_estagios = lista_estagios + [estagio]
 
         df_registro_ultimo_corte_no = pd.DataFrame(
@@ -353,97 +359,134 @@ class SecaoDadosMapcut(Section):
 
     @property
     def dados_tempo_viagem(self) -> pd.DataFrame:
+        colunas = [
+            "codigo_usina",
+            "numero_horas",
+            "estagio",
+            "indice_lag",
+            "coeficiente_amortecimento",
+        ]
         offset = 0
-        lags_tempo_vigem = []
-        coef_amortecimento = []
-        df_tempo_viagem = pd.DataFrame()
+        frames: list[pd.DataFrame] = []
 
         for u in range(self.numero_uhes_tempo_viagem):
-            # Pega informações do registro de dados de tempo de viagem
-            usina = self.data["dados_tempo_viagem"][offset]
+            usina = int(self.data["dados_tempo_viagem"][offset])
+            horas_tempo_viagem = int(
+                self.data["dados_tempo_viagem"][offset + 1]
+            )
             lags_usina = self.lag_tempo_viagem_por_uhe[
-                u * (self.numero_estagios) : (u + 1) * self.numero_estagios
+                u * self.numero_estagios : (u + 1) * self.numero_estagios
             ]
-            horas_tempo_viagem = self.data["dados_tempo_viagem"][offset + 1]
+            n_pares = int(sum(int(lag) for lag in lags_usina)) + (
+                self.numero_estagios
+            )
+            tamanho_bloco = 2 * n_pares + 2
 
             idx_lag = offset + 2
             idx_coef = offset + 3
+            fim_bloco = offset + tamanho_bloco
 
-            # offset
-            offset = 2 * (sum(lags_usina) + self.numero_estagios) + 2
+            lags_tempo_viagem = [
+                int(self.data["dados_tempo_viagem"][i])
+                for i in range(idx_lag, fim_bloco, 2)
+            ]
+            coef_amortecimento = [
+                float(self.data["dados_tempo_viagem"][i])
+                for i in range(idx_coef, fim_bloco, 2)
+            ]
+            estagios_u = [
+                est + 1
+                for est, max_lag in enumerate(lags_usina)
+                for _ in range(int(max_lag) + 1)
+            ]
 
-            lags_tempo_vigem += [
-                self.data["dados_tempo_viagem"][i]
-                for i in list(range(idx_lag, idx_lag + offset - 2, 2))
-            ]
-            coef_amortecimento += [
-                self.data["dados_tempo_viagem"][i]
-                for i in list(range(idx_coef, idx_coef + offset - 2, 2))
-            ]
-            dados_tempo_viagem = {
-                "codigo_usina": np.repeat(usina, len(lags_tempo_vigem)),
-                "numero_horas": np.repeat(
-                    horas_tempo_viagem, len(lags_tempo_vigem)
-                ),
-                "estagio": np.repeat(
-                    list(range(1, self.numero_estagios + 1)),
-                    int(len(lags_tempo_vigem) / self.numero_estagios),
-                ),
-                "indice_lag": lags_tempo_vigem,
-                "coeficiente_amortecimento": coef_amortecimento,
-            }
-            df_tempo_viagem = pd.concat(
-                [df_tempo_viagem, pd.DataFrame(dados_tempo_viagem)]
+            offset += tamanho_bloco
+
+            frames.append(
+                pd.DataFrame(
+                    {
+                        "codigo_usina": np.repeat(
+                            usina, len(lags_tempo_viagem)
+                        ),
+                        "numero_horas": np.repeat(
+                            horas_tempo_viagem, len(lags_tempo_viagem)
+                        ),
+                        "estagio": estagios_u,
+                        "indice_lag": lags_tempo_viagem,
+                        "coeficiente_amortecimento": coef_amortecimento,
+                    }
+                )
             )
-        return df_tempo_viagem.reset_index(drop=True)
+        if not frames:
+            return pd.DataFrame(columns=colunas)
+        return pd.concat(frames, ignore_index=True)
 
     @property
     def codigos_uhes_tempo_viagem(self) -> list[Any]:
         return self.dados_tempo_viagem["codigo_usina"].unique().tolist()
 
     @property
-    def codigos_submercados_gnl(self) -> list[Any]:
-        codigos_submercados = (
-            self.dados_gnl["codigo_submercado"].unique().tolist()
-        )
-        return codigos_submercados
+    def codigos_submercados_gnl(self) -> list[int]:
+        return [
+            int(c)
+            for c in self.dados_gnl["codigo_submercado"].unique().tolist()
+        ]
 
     @property
     def dados_gnl(self) -> pd.DataFrame:
+        colunas = [
+            "estagio",
+            "numero_utes_gnl",
+            "codigo_submercado",
+            "indice_lag",
+            "numero_patamares",
+        ]
         offset = 0
-        df_dados_gnl = pd.DataFrame()
+        frames: list[pd.DataFrame] = []
         for est in range(self.numero_estagios):
             numero_utes_gnl = int(self.data["dados_gnl"][offset])
-            codigos_submercados = self.data["dados_gnl"][
-                (offset + 1) : (offset + numero_utes_gnl + 1)
+            codigos_submercados = [
+                int(c)
+                for c in self.data["dados_gnl"][
+                    (offset + 1) : (offset + numero_utes_gnl + 1)
+                ]
             ]
-            lags_meses = self.data["dados_gnl"][
-                (offset + numero_utes_gnl + 1) : (
-                    offset + numero_utes_gnl + 1 + numero_utes_gnl
+            lags_meses = [
+                int(lag)
+                for lag in self.data["dados_gnl"][
+                    (offset + numero_utes_gnl + 1) : (
+                        offset + 2 * numero_utes_gnl + 1
+                    )
+                ]
+            ]
+            numero_patamares = [
+                int(p)
+                for p in self.data["dados_gnl"][
+                    (offset + 2 * numero_utes_gnl + 1) : (
+                        offset + 3 * numero_utes_gnl + 1
+                    )
+                ]
+            ]
+            offset += int(1 + 3 * numero_utes_gnl + sum(numero_patamares))
+
+            if numero_utes_gnl > 0:
+                frames.append(
+                    pd.DataFrame(
+                        {
+                            "estagio": np.repeat(est + 1, numero_utes_gnl),
+                            "numero_utes_gnl": np.repeat(
+                                numero_utes_gnl, numero_utes_gnl
+                            ),
+                            "codigo_submercado": codigos_submercados,
+                            "indice_lag": lags_meses,
+                            "numero_patamares": numero_patamares,
+                        }
+                    )
                 )
-            ]
-            numero_patamares = self.data["dados_gnl"][
-                (offset + 2 * numero_utes_gnl + 1) : (
-                    offset + 3 * numero_utes_gnl + 1
-                )
-            ]
-            offset = offset + int(
-                1 + 4 * numero_utes_gnl + sum(numero_patamares)
-            )
 
-            dados = {
-                "estagio": np.repeat(est + 1, len(codigos_submercados)),
-                "numero_utes_gnl": np.repeat(
-                    numero_utes_gnl, len(codigos_submercados)
-                ),
-                "codigo_submercado": codigos_submercados,
-                "indice_lag": lags_meses,
-                "numero_patamares": numero_patamares,
-            }
-
-            df_dados_gnl = pd.concat([df_dados_gnl, pd.DataFrame(dados)])
-
-        return df_dados_gnl.reset_index(drop=True)
+        if not frames:
+            return pd.DataFrame(columns=colunas)
+        return pd.concat(frames, ignore_index=True)
 
     @property
     def dados_custos(self) -> pd.DataFrame:
