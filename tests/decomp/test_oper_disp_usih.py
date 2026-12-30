@@ -62,25 +62,21 @@ def test_export_idecomp_libs():
 
 
 def test_encoding_utf8_e_iso88591_csv(tmp_path: Path):
-    utf8_file = tmp_path / "utf8.csv"
-    conteudo_utf8 = "".join(MockOperDispUsih).replace(
-        "Versão: 31.27", "Versão: 33"
-    )
-    utf8_file.write_bytes(conteudo_utf8.encode("utf-8"))
-    rel_utf8 = OperDispUsih.read(str(utf8_file))
-    assert rel_utf8.versao == "33"
-    assert rel_utf8.tabela is not None and len(rel_utf8.tabela) > 0
-
-    latin1_file = tmp_path / "latin1.csv"
-    latin1_file.write_bytes("".join(MockOperDispUsih).encode("iso-8859-1"))
-    rel_latin1 = OperDispUsih.read(str(latin1_file))
-    assert rel_latin1.versao == "31.27"
-    assert rel_latin1.tabela is not None and len(rel_latin1.tabela) > 0
+    base_oper = "".join(MockOperDispUsih).replace("SAO SIMAO", "SÃO SIMÃO")
+    for enc, versao_esperada, texto in [
+        ("utf-8", "33", base_oper.replace("Versão: 31.27", "Versão: 33")),
+        ("utf-8-sig", "31.27", base_oper),
+        ("iso-8859-1", "31.27", base_oper),
+    ]:
+        arq = tmp_path / f"oper_{enc}.csv"
+        arq.write_bytes(texto.encode(enc))
+        rel = OperDispUsih.read(str(arq))
+        assert rel.versao == versao_esperada
+        assert rel.tabela is not None and len(rel.tabela) > 0
+        assert "SÃO SIMÃO" in rel.tabela["nome_usina"].tolist()
 
     dec_file = tmp_path / "dec_latin1.csv"
-    conteudo_dec = "".join(MockDecOperUsit).replace(
-        "operacao", "operação"
-    )
+    conteudo_dec = "".join(MockDecOperUsit).replace("operacao", "operação")
     dec_file.write_bytes(conteudo_dec.encode("iso-8859-1"))
     dec_rel = DecOperUsit.read(str(dec_file))
     assert dec_rel.versao == "31.14"
