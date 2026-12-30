@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Nao Publicado]
 
+### Corrigido
+
+- `hidr`: `Hidr.__atualiza_registros()` omitia `numero_maquinas_conjunto`, descartando silenciosamente edições em `maquinas_conjunto_1..5` na escrita nos formatos `f32` (792 bytes) e `f64` (832 bytes).
+- `hidr`: os 300 bytes opacos (`[196:496]` em `f32` e `[236:536]` em `f64`) e os campos textuais (`nome`, `data`, `observacao`, `tipo_regulacao`) usavam `LiteralField` UTF-8, corrompendo bytes `>= 0x80` e textos `latin-1` na regravação. Passam a usar `RawBytesField` e `Latin1LiteralField` (rejeitando caracteres fora de `latin-1` com `UnicodeEncodeError`).
+- `hidr`: a sincronização de `cadastro` associava linhas aos registros físicos por posição (`zip`), podendo trocar dados de usinas e misturá-los com bytes opacos de outra usina quando o `DataFrame` era reordenado. A escrita passa a validar atomicamente antes de mutar qualquer registro a unicidade das colunas (`df.columns.is_unique`), presença das colunas obrigatórias e integridade do índice `codigo_usina` (`1..N` inteiros únicos sem nulos/booleanos), gravando cada registro pelo seu código físico.
+
 ## [1.22.0] - 2026-12-21
 
 ### Adicionado
