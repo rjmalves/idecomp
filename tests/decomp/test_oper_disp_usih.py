@@ -1,9 +1,12 @@
-from idecomp.decomp.oper_disp_usih import OperDispUsih
-
-from tests.mocks.mock_open import mock_open
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import idecomp
+from idecomp.decomp.dec_oper_usit import DecOperUsit
+from idecomp.decomp.oper_disp_usih import OperDispUsih
+from tests.mocks.arquivos.dec_oper_usit import MockDecOperUsit
 from tests.mocks.arquivos.oper_disp_usih import MockOperDispUsih
+from tests.mocks.mock_open import mock_open
 
 
 def test_atributos_encontrados_oper_disp_usih():
@@ -51,3 +54,30 @@ def test_neq_oper_disp_usih():
         rel2 = OperDispUsih.read("./tests/mocks/arquivos/oper_disp_usih.py")
         rel1.tabela.iloc[0, 0] = -1
         assert rel1 != rel2
+
+
+def test_export_idecomp_libs():
+    assert hasattr(idecomp, "libs")
+    assert hasattr(idecomp.libs, "Indices")
+
+
+def test_encoding_utf8_e_iso88591_csv(tmp_path: Path):
+    base_oper = "".join(MockOperDispUsih).replace("SAO SIMAO", "SÃO SIMÃO")
+    for enc, versao_esperada, texto in [
+        ("utf-8", "33", base_oper.replace("Versão: 31.27", "Versão: 33")),
+        ("utf-8-sig", "31.27", base_oper),
+        ("iso-8859-1", "31.27", base_oper),
+    ]:
+        arq = tmp_path / f"oper_{enc}.csv"
+        arq.write_bytes(texto.encode(enc))
+        rel = OperDispUsih.read(str(arq))
+        assert rel.versao == versao_esperada
+        assert rel.tabela is not None and len(rel.tabela) > 0
+        assert "SÃO SIMÃO" in rel.tabela["nome_usina"].tolist()
+
+    dec_file = tmp_path / "dec_latin1.csv"
+    conteudo_dec = "".join(MockDecOperUsit).replace("operacao", "operação")
+    dec_file.write_bytes(conteudo_dec.encode("iso-8859-1"))
+    dec_rel = DecOperUsit.read(str(dec_file))
+    assert dec_rel.versao == "31.14"
+    assert dec_rel.tabela is not None and len(dec_rel.tabela) > 0

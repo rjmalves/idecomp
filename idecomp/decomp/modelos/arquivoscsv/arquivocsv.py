@@ -25,7 +25,7 @@ class ArquivoCSV(BlockFile):
     """
 
     BLOCKS: list[type[Block]] = [VersaoModelo]
-    ENCODING = "iso-8859-1"
+    ENCODING: str | list[str] = ["utf-8", "iso-8859-1"]
 
     T = TypeVar("T")
 
