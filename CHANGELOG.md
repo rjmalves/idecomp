@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Nao Publicado]
 
+### Corrigido
+
+- `cortdeco`: a leitura do ponteiro para o próximo corte em `SecaoDadosCortdeco.__le_registro` retornava `numpy.int32` em vez de `int` nativo do Python, gerando erro de tipagem estrita no `mypy` com versões recentes do `numpy`. O valor retornado passa a ser convertido explicitamente para `int`.
+
 ## [1.22.0] - 2026-12-21
 
 ### Adicionado
