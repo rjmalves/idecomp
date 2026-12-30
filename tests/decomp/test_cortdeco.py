@@ -356,3 +356,26 @@ def test_leitura_escrita_cortdeco():
             lag_maximo_tempo_viagem=3,
         )
         assert h1 == h2
+
+
+def test_le_registro_retorna_int_nativo():
+    import numpy as np
+    from io import BytesIO
+    from idecomp.decomp.modelos.cortdeco import SecaoDadosCortdeco
+
+    sec = SecaoDadosCortdeco()
+    sec._SecaoDadosCortdeco__codigos_uhes = [1]  # type: ignore[attr-defined]
+    sec._SecaoDadosCortdeco__codigos_uhes_tempo_viagem = []  # type: ignore[attr-defined]
+    sec._SecaoDadosCortdeco__lag_maximo_tempo_viagem = 0  # type: ignore[attr-defined]
+    sec._SecaoDadosCortdeco__codigos_submercados = []  # type: ignore[attr-defined]
+    sec._SecaoDadosCortdeco__numero_estagios = 2  # type: ignore[attr-defined]
+    sec._SecaoDadosCortdeco__numero_patamares_carga = 1  # type: ignore[attr-defined]
+    sec._SecaoDadosCortdeco__tamanho_registro = 64  # type: ignore[attr-defined]
+    sec._SecaoDadosCortdeco__inicializa_variaveis(1)  # type: ignore[attr-defined]
+    payload = (
+        np.array([7], dtype=np.int32).tobytes()
+        + np.array([1.5, -2.5], dtype=np.float64).tobytes()
+    ).ljust(64, b"\x00")
+    prox = sec._SecaoDadosCortdeco__le_registro(BytesIO(payload), 0, 0)  # type: ignore[attr-defined]
+    assert prox == 7
+    assert type(prox) is int
