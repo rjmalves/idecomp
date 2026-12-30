@@ -6,6 +6,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Nao Publicado]
 
+### Corrigido
+
+- Exportação do subpacote `idecomp.libs` em `idecomp/__init__.py`, permitindo acesso direto após `import idecomp`.
+- `ArquivoCSV.ENCODING` passa a tentar `["utf-8", "iso-8859-1"]`, suportando arquivos CSV LIBS em UTF-8 (ex.: cabeçalho `Versão:` e textos acentuados em UTF-8 / UTF-8 com BOM) mantendo o fallback `iso-8859-1` para arquivos clássicos `dec_*.csv`.
+
 ## [1.22.0] - 2026-12-21
 
 ### Adicionado
