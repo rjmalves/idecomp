@@ -110,7 +110,7 @@ class SecaoDadosCortdeco(Section):
         self.__le_e_atribui_float(
             file, self.__tabela_float, self.__numero_coeficientes, indice
         )
-        indice_proximo_corte = self.__tabela_int[indice, 0]
+        indice_proximo_corte = int(self.__tabela_int[indice, 0])
         self.__tabela_int[indice, 0] = indice
         return indice_proximo_corte
 
