@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Nao Publicado]
 
+### Corrigido
+
+- `mapcut`: a leitura do registro de GNL usava `len(patamares_por_estagio) * ngnl` para o terceiro bloco e avançava o deslocamento de `dados_gnl` com `4 * ngnl` em vez de `3 * ngnl`, causando `IndexError` em decks de final de mês (`RV3`/`RV4`, 3 estágios) e perda silenciosa de estágios intermediários com promoção de códigos para `float64` em decks com 6 ou 7 estágios. O leitor passa a usar a soma real de `numero_patamares` e o deslocamento `1 + 3 * ngnl + sum(numero_patamares)`, preservando `codigo_submercado` como `int`.
+- `mapcut`: `dados_tempo_viagem` não reiniciava os acumuladores entre usinas e sobrescrevia `offset` em vez de incrementá-lo, duplicando registros a partir da segunda UHE (ex.: 48 em vez de 32 linhas em `mapcut.rv2`), e `__le_setimo_oitavo_registros` indexava `lag_tempo_viagem_por_uhe` por `(uhe * est) - 1` em vez de `(uhe - 1) * numero_estagios + (est - 1)`. Adicionada também guarda para retornar `[]` em `lag_tempo_viagem_por_uhe` quando não há UHE com tempo de viagem (evitando a fatia `-0:`).
+- `mapcut`: `registro_ultimo_corte_no` atribuía o índice do primeiro nó do estágio à coluna `estagio` em vez do número ordinal do estágio (`index + 1`).
+
 ## [1.22.0] - 2026-12-21
 
 ### Adicionado
