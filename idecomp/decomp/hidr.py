@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import IO, Any, TypeVar
 from warnings import warn
 
+import numpy as np
 import pandas as pd  # type: ignore[import-untyped]  # no pandas-stubs package
 from cfinterface.files.registerfile import RegisterFile
 from cfinterface.storage import StorageType
@@ -295,11 +296,109 @@ class Hidr(RegisterFile):
         )
         return df
 
+    @staticmethod
+    def __colunas_cadastro() -> list[str]:
+        return [
+            "nome_usina",
+            "posto",
+            "submercado",
+            "empresa",
+            "codigo_usina_jusante",
+            "desvio",
+            "volume_minimo",
+            "volume_maximo",
+            "volume_vertedouro",
+            "volume_desvio",
+            "cota_minima",
+            "cota_maxima",
+            *[f"a{i}_volume_cota" for i in range(5)],
+            *[f"a{i}_cota_area" for i in range(5)],
+            *[f"evaporacao_{m}" for m in MESES_ABREV],
+            "numero_conjuntos_maquinas",
+            *[f"maquinas_conjunto_{i}" for i in range(1, 6)],
+            *[f"potencia_nominal_conjunto_{i}" for i in range(1, 6)],
+            *[f"queda_nominal_conjunto_{i}" for i in range(1, 6)],
+            *[f"vazao_nominal_conjunto_{i}" for i in range(1, 6)],
+            "produtibilidade_especifica",
+            "perdas",
+            "numero_polinomios_jusante",
+            *[f"a{i}_jusante_1" for i in range(5)],
+            *[f"a{i}_jusante_2" for i in range(5)],
+            *[f"a{i}_jusante_3" for i in range(5)],
+            *[f"a{i}_jusante_4" for i in range(5)],
+            *[f"a{i}_jusante_5" for i in range(5)],
+            *[f"a{i}_jusante_6" for i in range(5)],
+            *[f"referencia_jusante_{i}" for i in range(1, 7)],
+            "canal_fuga_medio",
+            "influencia_vertimento_canal_fuga",
+            "fator_carga_maximo",
+            "fator_carga_minimo",
+            "vazao_minima_historica",
+            "numero_unidades_base",
+            "tipo_turbina",
+            "representacao_conjunto",
+            "teif",
+            "ip",
+            "tipo_perda",
+            "data",
+            "observacao",
+            "volume_referencia",
+            "tipo_regulacao",
+        ]
+
+    @classmethod
+    def __valida_e_mapeia_cadastro(
+        cls, df: pd.DataFrame | None, n_registros: int
+    ) -> dict[int, int]:
+        if n_registros == 0:
+            return {}
+        if df is None:
+            raise ValueError(
+                "A tabela 'cadastro' não pode ser None ao gravar registros HIDR."
+            )
+        faltantes = [
+            col for col in cls.__colunas_cadastro() if col not in df.columns
+        ]
+        if faltantes:
+            raise ValueError(
+                f"Colunas ausentes em 'cadastro': {', '.join(faltantes)}."
+            )
+        codigos: list[int] = []
+        for idx in df.index:
+            if pd.isna(idx):
+                raise ValueError(
+                    "O índice 'codigo_usina' contém valores nulos."
+                )
+            if isinstance(idx, (bool, np.bool_)) or not isinstance(
+                idx, (int, np.integer)
+            ):
+                raise ValueError(
+                    f"Índice 'codigo_usina' inválido ({idx!r}): esperado inteiro."
+                )
+            codigos.append(int(idx))
+        if len(set(codigos)) != len(codigos):
+            raise ValueError(
+                "O índice 'codigo_usina' contém códigos duplicados."
+            )
+        esperados = set(range(1, n_registros + 1))
+        if set(codigos) != esperados:
+            raise ValueError(
+                "O índice 'codigo_usina' deve conter exatamente os códigos "
+                f"de 1 a {n_registros}."
+            )
+        return {cod: pos for pos, cod in enumerate(codigos)}
+
     def __atualiza_registros(self) -> None:
         registros: list[RegistroUHEHidr] = list(
             self.data.of_type(RegistroUHEHidr)
         )
-        for (_, linha), r in zip(self.cadastro.iterrows(), registros):
+        if not registros:
+            return
+        df = self.cadastro
+        pos_por_codigo = self.__valida_e_mapeia_cadastro(df, len(registros))
+        assert df is not None
+        for codigo, r in enumerate(registros, start=1):
+            linha = df.iloc[pos_por_codigo[codigo]]
             r.nome = linha["nome_usina"]
             r.posto = linha["posto"]
             r.subsistema = linha["submercado"]
