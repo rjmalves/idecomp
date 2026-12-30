@@ -356,6 +356,8 @@ class Hidr(RegisterFile):
             raise ValueError(
                 "A tabela 'cadastro' não pode ser None ao gravar registros HIDR."
             )
+        if not df.columns.is_unique:
+            raise ValueError("Colunas duplicadas em 'cadastro'.")
         faltantes = [
             col for col in cls.__colunas_cadastro() if col not in df.columns
         ]

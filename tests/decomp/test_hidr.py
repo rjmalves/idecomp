@@ -354,6 +354,7 @@ def test_reordenacao_cadastro_preserva_usina_e_bytes_opacos(
         "tipo_float",
         "tipo_str",
         "coluna_ausente",
+        "coluna_duplicada",
     ],
 )
 def test_validacao_atomica_cadastro_hidr(arq: str, caso: str):
@@ -386,6 +387,8 @@ def test_validacao_atomica_cadastro_hidr(arq: str, caso: str):
         df.index = pd.Index(
             ["1", *df.index[1:]], dtype=object, name="codigo_usina"
         )
+    elif caso == "coluna_duplicada":
+        df = pd.concat([df, df[["maquinas_conjunto_1"]]], axis=1)
     elif caso == "coluna_ausente":
         df = df.drop(columns=["maquinas_conjunto_1"])
 
