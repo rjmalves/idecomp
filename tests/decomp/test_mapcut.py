@@ -70,7 +70,9 @@ def _construir_mapcut_sintetico(
                 if est_idx == 0 and lag == 0:
                     regs.append(
                         _pad(
-                            np.array([cod_uhe, 360, lag], dtype=np.int32).tobytes()
+                            np.array(
+                                [cod_uhe, 360, lag], dtype=np.int32
+                            ).tobytes()
                             + np.array([coef], dtype=np.float64).tobytes()
                         )
                     )
@@ -84,7 +86,9 @@ def _construir_mapcut_sintetico(
     # Registros 9 e 10: GNL e custos
     for subs, lags_m, n_pats in gnl_por_estagio:
         ngnl = len(subs)
-        payload = np.array([ngnl] + subs + lags_m + n_pats, dtype=np.int32).tobytes()
+        payload = np.array(
+            [ngnl] + subs + lags_m + n_pats, dtype=np.int32
+        ).tobytes()
         if ngnl > 0:
             payload += np.zeros(sum(n_pats), dtype=np.float64).tobytes()
         regs.append(_pad(payload))
@@ -206,9 +210,7 @@ def test_mapcut_tempo_viagem_tres_uhes_lags_heterogeneos():
     for cod_uhe, ls in zip([101, 102, 103], lags):
         sub = df_tv[df_tv["codigo_usina"] == cod_uhe]
         assert len(sub) == sum(lag + 1 for lag in ls)
-        est_esp = [
-            est + 1 for est, ml in enumerate(ls) for _ in range(ml + 1)
-        ]
+        est_esp = [est + 1 for est, ml in enumerate(ls) for _ in range(ml + 1)]
         assert sub["estagio"].tolist() == est_esp
 
 
@@ -241,3 +243,4 @@ def test_mapcut_sem_gnl_e_sem_tempo_viagem():
     assert m.codigos_submercados_gnl == []
     assert m.dados_tempo_viagem is not None and m.dados_tempo_viagem.empty
     assert m.codigos_uhes_tempo_viagem == []
+    assert m.lag_tempo_viagem_por_uhe == []

@@ -353,9 +353,10 @@ class SecaoDadosMapcut(Section):
 
     @property
     def lag_tempo_viagem_por_uhe(self) -> list[Any]:
-        return self.data["dados_estagios"][
-            -(self.numero_uhes_tempo_viagem * self.numero_estagios) :
-        ]
+        total = self.numero_uhes_tempo_viagem * self.numero_estagios
+        if total == 0:
+            return []
+        return self.data["dados_estagios"][-total:]
 
     @property
     def dados_tempo_viagem(self) -> pd.DataFrame:
